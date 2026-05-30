@@ -1,0 +1,64 @@
+[project]
+name = "total-tiki-taka"
+version = "0.1.0"
+description = "Open-source football AI portfolio: MCP server, match-prediction pipeline, and an LLM eval harness — all wired to a self-hosted Langfuse for tracing and deep eval. Runs 100% locally on Apple Silicon; deploys to AWS ECS Fargate."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Arman Miri" }]
+
+dependencies = [
+    # MCP server
+    "mcp>=1.2.0",
+    "httpx>=0.27",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    # config / shared
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "python-dotenv>=1.0",
+    "diskcache>=5.6",
+    # observability / deep eval
+    "langfuse>=2.50",
+    # match predictor
+    "xgboost>=2.0",
+    "scikit-learn>=1.4",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    # eval harness
+    "rapidfuzz>=3.6",
+]
+
+[project.optional-dependencies]
+aws = ["boto3>=1.34"]          # Bedrock inference for the AWS deployment path
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+    "mypy>=1.9",
+]
+notebooks = ["jupyter>=1.0", "matplotlib>=3.8", "seaborn>=0.13"]
+
+[project.scripts]
+football-mcp = "football_mcp.server:main"
+football-eval = "llm_eval.src.runner:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["shared", "football_mcp", "football_mcp.tools", "match_predictor", "match_predictor.src", "match_predictor.api", "llm_eval", "llm_eval.src", "llm_eval.scripts"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

@@ -1,0 +1,48 @@
+# Secrets & env
+.env
+.env.*
+!.env.example
+infra/local/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Caches & runtime artifacts
+.cache/
+*.log
+
+# Data & models (don't commit large/raw files)
+match_predictor/data/raw/*
+match_predictor/data/processed/*
+match_predictor/models/*.pkl
+!**/.gitkeep
+
+# Eval run outputs (leaderboard.md is committed deliberately; raw runs are not)
+llm_eval/results/raw_*.json
+llm_eval/results/summary.json
+
+# Terraform
+infra/aws/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Jupyter
+.ipynb_checkpoints/
