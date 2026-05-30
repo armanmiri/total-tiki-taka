@@ -1,0 +1,90 @@
+"""FastAPI app powering the local observability dashboard.
+
+    uvicorn dashboard.app:app --port 8050     (or ./scripts/run_dashboard.sh)
+
+Read-only: it surfaces the on-device log store, the eval leaderboard, the
+red-team report, and the status of optional integrations. No auth — bind to
+localhost only (it's a local dev dashboard).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse, JSONResponse
+
+from shared import logsink
+from shared.config import REPO_ROOT, settings
+
+app = FastAPI(title="total-tiki-taka observability", version="0.1.0")
+
+STATIC = Path(__file__).resolve().parent / "static"
+RESULTS = REPO_ROOT / "llm_eval" / "results"
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text()
+    except Exception:
+        return None
+
+
+def _read_json(path: Path):
+    try:
+        return json.loads(path.read_text())
+    except Exception:
+        return None
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> str:
+    html = (STATIC / "index.html").read_text()
+    return html
+
+
+@app.get("/api/summary")
+def summary() -> JSONResponse:
+    try:
+        from llm_eval.integrations import available as integ_available
+        integrations = integ_available()
+    except Exception:
+        integrations = {}
+    return JSONResponse({
+        "deploy_env": settings.deploy_env,
+        "langfuse_enabled": settings.langfuse_enabled,
+        "langfuse_host": settings.langfuse_host,
+        "log_dir": str(settings.log_dir),
+        "log_stats": logsink.stats(),
+        "integrations": integrations,
+    })
+
+
+@app.get("/api/events")
+def events(limit: int = 200, type: str | None = None) -> JSONResponse:
+    return JSONResponse(logsink.read_recent(limit=limit, event_type=type))
+
+
+@app.get("/api/leaderboard")
+def leaderboard() -> JSONResponse:
+    return JSONResponse({
+        "markdown": _read_text(RESULTS / "leaderboard.md"),
+        "summary": _read_json(RESULTS / "summary.json"),
+    })
+
+
+@app.get("/api/redteam")
+def redteam() -> JSONResponse:
+    reports = {}
+    for f in RESULTS.glob("redteam_*.json"):
+        reports[f.stem] = _read_json(f)
+    return JSONResponse({
+        "markdown": _read_text(RESULTS / "redteam_report.md"),
+        "reports": reports,
+    })
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "deploy_env": settings.deploy_env}

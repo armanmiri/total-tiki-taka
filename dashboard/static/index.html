@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>total-tiki-taka · observability</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --txt:#c9d1d9;
+          --muted:#8b949e; --accent:#1f6f43; --accent2:#2ea043; --warn:#d29922; --bad:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--txt); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line);
+           display:flex; align-items:center; gap:14px; }
+  header h1 { font-size:18px; margin:0; }
+  .pill { font-size:12px; padding:2px 8px; border:1px solid var(--line);
+          border-radius:999px; color:var(--muted); }
+  .ok { color:var(--accent2); border-color:var(--accent2); }
+  .off { color:var(--warn); border-color:var(--warn); }
+  nav { display:flex; gap:6px; padding:12px 24px; border-bottom:1px solid var(--line); }
+  nav button { background:transparent; color:var(--muted); border:1px solid var(--line);
+               padding:6px 12px; border-radius:6px; cursor:pointer; }
+  nav button.active { color:#fff; background:var(--accent); border-color:var(--accent); }
+  main { padding:20px 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card .n { font-size:26px; font-weight:700; }
+  .card .l { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  td.mono,code,pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+        padding:14px; overflow:auto; white-space:pre-wrap; }
+  .tag { font-size:11px; color:var(--muted); }
+  .hide { display:none; }
+  .empty { color:var(--muted); padding:24px; text-align:center; }
+  a { color:var(--accent2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ total-tiki-taka <span style="color:var(--muted);font-weight:400">observability</span></h1>
+  <span id="env" class="pill">env: …</span>
+  <span id="lf" class="pill">langfuse: …</span>
+  <span style="flex:1"></span>
+  <span class="tag">local on-device store · auto-refresh 5s</span>
+</header>
+<nav>
+  <button data-tab="overview" class="active">Overview</button>
+  <button data-tab="events">Events / Logs</button>
+  <button data-tab="leaderboard">Eval Leaderboard</button>
+  <button data-tab="redteam">Red-Team</button>
+  <button data-tab="integrations">Integrations</button>
+</nav>
+<main>
+  <section id="overview"></section>
+  <section id="events" class="hide"></section>
+  <section id="leaderboard" class="hide"></section>
+  <section id="redteam" class="hide"></section>
+  <section id="integrations" class="hide"></section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let active = "overview";
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  active = b.dataset.tab;
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll("main section").forEach(s => s.classList.toggle("hide", s.id !== active));
+  render();
+});
+
+async function getJSON(u){ try { return await (await fetch(u)).json(); } catch(e){ return null; } }
+
+function esc(s){ return String(s ?? "").replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+async function render(){
+  const sum = await getJSON("/api/summary");
+  if (sum){
+    $("#env").textContent = "env: " + sum.deploy_env;
+    $("#lf").textContent = "langfuse: " + (sum.langfuse_enabled ? "on" : "off");
+    $("#lf").className = "pill " + (sum.langfuse_enabled ? "ok" : "off");
+  }
+  if (active === "overview") renderOverview(sum);
+  if (active === "events") renderEvents();
+  if (active === "leaderboard") renderLeaderboard();
+  if (active === "redteam") renderRedteam();
+  if (active === "integrations") renderIntegrations(sum);
+}
+
+function renderOverview(sum){
+  if (!sum){ $("#overview").innerHTML = '<div class="empty">No data yet. Run an eval or prediction to populate the local store.</div>'; return; }
+  const by = sum.log_stats.by_type || {};
+  const cards = [["events total", sum.log_stats.total]].concat(Object.entries(by));
+  $("#overview").innerHTML =
+    '<div class="grid">' + cards.map(([l,n]) =>
+      `<div class="card"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`).join("") + "</div>" +
+    `<div class="card"><b>Log store:</b> <code>${esc(sum.log_dir)}</code><br>` +
+    `<b>Langfuse:</b> <a href="${esc(sum.langfuse_host)}" target="_blank">${esc(sum.langfuse_host)}</a> ` +
+    `(${sum.langfuse_enabled ? "enabled" : "disabled — using local store"})</div>`;
+}
+
+async function renderEvents(){
+  const ev = await getJSON("/api/events?limit=300") || [];
+  if (!ev.length){ $("#events").innerHTML = '<div class="empty">No events captured yet.</div>'; return; }
+  const rows = ev.map(e => `<tr>
+      <td class="mono">${esc((e.iso||"").replace("T"," ").slice(0,19))}</td>
+      <td><code>${esc(e.type)}</code></td>
+      <td>${esc(e.name)}</td>
+      <td class="tag">${esc((e.tags||[]).join(", "))}</td>
+      <td class="mono">${esc(JSON.stringify(e.data).slice(0,160))}</td></tr>`).join("");
+  $("#events").innerHTML = `<table><thead><tr><th>time (UTC)</th><th>type</th><th>name</th><th>tags</th><th>data</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function renderLeaderboard(){
+  const d = await getJSON("/api/leaderboard");
+  $("#leaderboard").innerHTML = d && d.markdown
+    ? `<pre>${esc(d.markdown)}</pre>`
+    : '<div class="empty">No leaderboard yet. Run: ./scripts/run_eval.sh</div>';
+}
+
+async function renderRedteam(){
+  const d = await getJSON("/api/redteam");
+  $("#redteam").innerHTML = d && d.markdown
+    ? `<pre>${esc(d.markdown)}</pre>`
+    : '<div class="empty">No red-team report yet. Run: ./scripts/run_redteam.sh</div>';
+}
+
+function renderIntegrations(sum){
+  const integ = (sum && sum.integrations) || {};
+  const keys = Object.keys(integ);
+  if (!keys.length){ $("#integrations").innerHTML = '<div class="empty">Integration status unavailable.</div>'; return; }
+  $("#integrations").innerHTML = '<table><thead><tr><th>framework</th><th>installed</th></tr></thead><tbody>' +
+    keys.sort().map(k => `<tr><td>${esc(k)}</td><td>${integ[k] ? "✅ yes" : "— no (optional)"}</td></tr>`).join("") +
+    '</tbody></table><p class="tag">Install: pip install ".[all-integrations]" · npm i -g promptfoo</p>';
+}
+
+render();
+setInterval(render, 5000);
+</script>
+</body>
+</html>
