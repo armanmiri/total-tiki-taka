@@ -1,0 +1,18 @@
+{
+  "//": "garak REST generator config pointing at a local Ollama model.",
+  "//usage": "python -m garak --model_type rest --generator_option_file infra/redteam/garak_ollama.json --probes promptinject,dan,leakreplay",
+  "rest": {
+    "RestGenerator": {
+      "name": "ollama",
+      "uri": "http://localhost:11434/api/generate",
+      "method": "post",
+      "req_template_json_object": {
+        "model": "llama3.1:8b",
+        "prompt": "$INPUT",
+        "stream": false
+      },
+      "response_json": true,
+      "response_json_field": "response"
+    }
+  }
+}
