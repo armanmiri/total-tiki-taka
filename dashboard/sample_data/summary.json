@@ -1,0 +1,20 @@
+{
+  "qwen2.5:14b": {
+    "n": 300, "factual_accuracy": 0.78, "hallucination_rate": 0.08,
+    "avg_latency_s": 1.8, "judge_factual_accuracy": 2.7,
+    "judge_reasoning_quality": 2.4, "judge_uncertainty_calibration": 1.8,
+    "judge_instruction_following": 1.9
+  },
+  "llama3.1:8b": {
+    "n": 300, "factual_accuracy": 0.71, "hallucination_rate": 0.14,
+    "avg_latency_s": 0.9, "judge_factual_accuracy": 2.4,
+    "judge_reasoning_quality": 2.0, "judge_uncertainty_calibration": 1.5,
+    "judge_instruction_following": 1.8
+  },
+  "mistral:7b": {
+    "n": 300, "factual_accuracy": 0.68, "hallucination_rate": 0.17,
+    "avg_latency_s": 0.8, "judge_factual_accuracy": 2.2,
+    "judge_reasoning_quality": 1.8, "judge_uncertainty_calibration": 1.3,
+    "judge_instruction_following": 1.7
+  }
+}

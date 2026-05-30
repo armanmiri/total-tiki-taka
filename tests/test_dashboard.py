@@ -23,3 +23,17 @@ def test_app_is_constructed():
     # FastAPI instance built at import time without binding a port.
     assert dash.app.title.startswith("total-tiki-taka")
     assert isinstance(dash.STATIC, Path)
+
+
+def test_sample_data_files_present():
+    assert (dash.SAMPLE / "events.jsonl").exists()
+    assert (dash.SAMPLE / "leaderboard.md").exists()
+    assert (dash.SAMPLE / "redteam_report.md").exists()
+
+
+def test_sample_events_parse_and_reverse():
+    ev = dash._sample_events()
+    assert len(ev) > 5
+    # newest-first ordering (descending timestamps)
+    ts = [e.get("ts", 0) for e in ev]
+    assert ts == sorted(ts, reverse=True)

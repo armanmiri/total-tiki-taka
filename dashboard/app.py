@@ -21,6 +21,7 @@ from shared.config import REPO_ROOT, settings
 app = FastAPI(title="total-tiki-taka observability", version="0.1.0")
 
 STATIC = Path(__file__).resolve().parent / "static"
+SAMPLE = Path(__file__).resolve().parent / "sample_data"
 RESULTS = REPO_ROOT / "llm_eval" / "results"
 
 
@@ -44,6 +45,18 @@ def index() -> str:
     return html
 
 
+def _sample_events() -> list[dict]:
+    out = []
+    try:
+        for line in (SAMPLE / "events.jsonl").read_text().splitlines():
+            if line.strip():
+                out.append(json.loads(line))
+    except Exception:
+        return []
+    out.reverse()  # newest-first, matching logsink.read_recent
+    return out
+
+
 @app.get("/api/summary")
 def summary() -> JSONResponse:
     try:
@@ -51,27 +64,41 @@ def summary() -> JSONResponse:
         integrations = integ_available()
     except Exception:
         integrations = {}
+    stats = logsink.stats()
+    sample_mode = stats.get("total", 0) == 0
+    if sample_mode:
+        ev = _sample_events()
+        by: dict = {}
+        for e in ev:
+            by[e.get("type", "?")] = by.get(e.get("type", "?"), 0) + 1
+        stats = {"total": len(ev), "by_type": by}
     return JSONResponse({
         "deploy_env": settings.deploy_env,
         "langfuse_enabled": settings.langfuse_enabled,
         "langfuse_host": settings.langfuse_host,
         "log_dir": str(settings.log_dir),
-        "log_stats": logsink.stats(),
+        "log_stats": stats,
+        "sample_mode": sample_mode,
         "integrations": integrations,
     })
 
 
 @app.get("/api/events")
 def events(limit: int = 200, type: str | None = None) -> JSONResponse:
-    return JSONResponse(logsink.read_recent(limit=limit, event_type=type))
+    live = logsink.read_recent(limit=limit, event_type=type)
+    if live:
+        return JSONResponse(live)
+    sample = _sample_events()
+    if type:
+        sample = [e for e in sample if e.get("type") == type]
+    return JSONResponse(sample[:limit])
 
 
 @app.get("/api/leaderboard")
 def leaderboard() -> JSONResponse:
-    return JSONResponse({
-        "markdown": _read_text(RESULTS / "leaderboard.md"),
-        "summary": _read_json(RESULTS / "summary.json"),
-    })
+    md = _read_text(RESULTS / "leaderboard.md") or _read_text(SAMPLE / "leaderboard.md")
+    summ = _read_json(RESULTS / "summary.json") or _read_json(SAMPLE / "summary.json")
+    return JSONResponse({"markdown": md, "summary": summ})
 
 
 @app.get("/api/redteam")
@@ -79,10 +106,8 @@ def redteam() -> JSONResponse:
     reports = {}
     for f in RESULTS.glob("redteam_*.json"):
         reports[f.stem] = _read_json(f)
-    return JSONResponse({
-        "markdown": _read_text(RESULTS / "redteam_report.md"),
-        "reports": reports,
-    })
+    md = _read_text(RESULTS / "redteam_report.md") or _read_text(SAMPLE / "redteam_report.md")
+    return JSONResponse({"markdown": md, "reports": reports})
 
 
 @app.get("/health")
