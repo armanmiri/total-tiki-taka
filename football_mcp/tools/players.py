@@ -1,0 +1,30 @@
+"""Player stats / comparison tools."""
+
+from __future__ import annotations
+
+from shared import football_data
+
+
+def get_player_stats(player_name: str, season: int | None = None) -> dict:
+    return football_data.get_player_stats(player_name, season)
+
+
+def compare_players(player1: str, player2: str, season: int | None = None) -> dict:
+    a = football_data.get_player_stats(player1, season)
+    b = football_data.get_player_stats(player2, season)
+    metrics = ["goals", "assists", "xg", "xa", "minutes", "rating"]
+    comparison = {
+        m: {player1: a.get(m), player2: b.get(m)}
+        for m in metrics if m in a or m in b
+    }
+    return {"player1": a, "player2": b, "comparison": comparison}
+
+
+def search_player(query: str) -> dict:
+    """Fuzzy search across tracked players."""
+    from rapidfuzz import process
+
+    pool = football_data._MOCK_PLAYERS  # tracked set; grows with the scraper
+    names = {v["player"]: k for k, v in pool.items()}
+    matches = process.extract(query, list(names.keys()), limit=5)
+    return {"query": query, "matches": [{"player": n, "score": s} for n, s, _ in matches]}
