@@ -4,82 +4,256 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>total-tiki-taka · observability</title>
+
+<!--
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │ DESIGN HANDOFF NOTES                                                    │
+  │  • Restyle by editing the TOKENS in :root and the per-section CSS.      │
+  │  • Do NOT touch the <script> DATA or RENDER layers — they own the data  │
+  │    contract. Style anchors are semantic classes + data-* attributes.    │
+  │  • Open this file directly (file://) to preview with embedded sample    │
+  │    data; when served by dashboard/app.py it uses live /api/* data.      │
+  │  • Full guide: dashboard/DESIGN.md                                      │
+  └──────────────────────────────────────────────────────────────────────┘
+-->
+
 <style>
-  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --txt:#c9d1d9;
-          --muted:#8b949e; --accent:#1f6f43; --accent2:#2ea043; --warn:#d29922; --bad:#f85149; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;
-         background:var(--bg); color:var(--txt); }
-  header { padding:18px 24px; border-bottom:1px solid var(--line);
-           display:flex; align-items:center; gap:14px; }
-  header h1 { font-size:18px; margin:0; }
-  .pill { font-size:12px; padding:2px 8px; border:1px solid var(--line);
-          border-radius:999px; color:var(--muted); }
-  .ok { color:var(--accent2); border-color:var(--accent2); }
-  .off { color:var(--warn); border-color:var(--warn); }
-  nav { display:flex; gap:6px; padding:12px 24px; border-bottom:1px solid var(--line); }
-  nav button { background:transparent; color:var(--muted); border:1px solid var(--line);
-               padding:6px 12px; border-radius:6px; cursor:pointer; }
-  nav button.active { color:#fff; background:var(--accent); border-color:var(--accent); }
-  main { padding:20px 24px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:18px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
-  .card .n { font-size:26px; font-weight:700; }
-  .card .l { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
-  table { width:100%; border-collapse:collapse; }
-  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:600; font-size:12px; }
-  td.mono,code,pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
-  pre { background:var(--panel); border:1px solid var(--line); border-radius:10px;
-        padding:14px; overflow:auto; white-space:pre-wrap; }
-  .tag { font-size:11px; color:var(--muted); }
-  .hide { display:none; }
-  .empty { color:var(--muted); padding:24px; text-align:center; }
-  a { color:var(--accent2); }
+  /* ===================================================================== */
+  /* TOKENS — the design system. The design tool should primarily edit     */
+  /* these. Everything below references them via var().                    */
+  /* ===================================================================== */
+  :root {
+    /* color */
+    --c-bg:        #0a0f0d;
+    --c-surface:   #121b16;
+    --c-surface-2: #16221c;
+    --c-line:      #243029;
+    --c-text:      #d7e2dc;
+    --c-muted:     #7d9085;
+    --c-accent:    #36e27a;   /* pitch green */
+    --c-accent-dim:#1f6f43;
+    --c-warn:      #e8b339;
+    --c-bad:       #ff5d57;
+    --c-good:      #36e27a;
+
+    /* typography (swap freely; fallbacks keep it usable offline) */
+    --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --font-body:    "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --font-mono:    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* scale */
+    --space: 8px;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 8px 30px rgba(0,0,0,.45);
+    --maxw: 1200px;
+  }
+
+  /* ===================================================================== */
+  /* BASE                                                                  */
+  /* ===================================================================== */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--c-bg);
+    color: var(--c-text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.55;
+    /* atmosphere: soft green glow + faint pitch lines (decorative) */
+    background-image:
+      radial-gradient(900px 500px at 12% -10%, rgba(54,226,122,.10), transparent 60%),
+      radial-gradient(700px 500px at 110% 0%, rgba(31,111,67,.10), transparent 55%);
+    min-height: 100%;
+  }
+  a { color: var(--c-accent); text-decoration: none; }
+  code, .mono { font-family: var(--font-mono); }
+
+  /* ===================================================================== */
+  /* LAYOUT — .app = sidebar + main. Style anchors: .sidebar, .main, .topbar */
+  /* ===================================================================== */
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+
+  .sidebar {
+    border-right: 1px solid var(--c-line);
+    padding: calc(var(--space) * 3) calc(var(--space) * 2);
+    background: linear-gradient(180deg, var(--c-surface), transparent);
+    position: sticky; top: 0; align-self: start; height: 100vh;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  .brand .logo { font-size: 22px; }
+  .brand .name { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; font-size: 17px; }
+  .brand .sub { color: var(--c-muted); font-size: 11px; }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav button {
+    display: flex; align-items: center; gap: 10px;
+    background: transparent; color: var(--c-muted);
+    border: 0; border-radius: var(--radius-sm);
+    padding: 10px 12px; cursor: pointer; font: inherit; text-align: left;
+    transition: background .15s, color .15s;
+  }
+  .nav button:hover { color: var(--c-text); background: var(--c-surface-2); }
+  .nav button.active { color: var(--c-bg); background: var(--c-accent); font-weight: 600; }
+  .nav .dot { width: 7px; height: 7px; border-radius: 99px; background: currentColor; opacity: .55; }
+
+  .main { padding: calc(var(--space) * 3) calc(var(--space) * 4); max-width: var(--maxw); }
+
+  /* TOPBAR — status pills */
+  .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .topbar h1 { font-family: var(--font-display); font-size: 22px; margin: 0; letter-spacing: -.02em; }
+  .pill {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .02em;
+    padding: 3px 9px; border: 1px solid var(--c-line); border-radius: 99px; color: var(--c-muted);
+  }
+  .pill.ok  { color: var(--c-good); border-color: color-mix(in srgb, var(--c-good) 50%, transparent); }
+  .pill.off { color: var(--c-warn); border-color: color-mix(in srgb, var(--c-warn) 50%, transparent); }
+  .live { display: inline-flex; align-items: center; gap: 6px; color: var(--c-muted); font-size: 11px; }
+  .live .blip { width: 7px; height: 7px; border-radius: 99px; background: var(--c-accent); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+  .spacer { flex: 1; }
+
+  /* CARDS / KPI */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .card {
+    background: var(--c-surface); border: 1px solid var(--c-line);
+    border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    animation: rise .5s both; animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .kpi .n { font-family: var(--font-mono); font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+  .kpi .l { color: var(--c-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-top: 4px; }
+
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--c-line); vertical-align: top; }
+  th { color: var(--c-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  td.mono { font-family: var(--font-mono); }
+  .panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+
+  /* metric coloring helpers (used by render layer) */
+  .good { color: var(--c-good); } .warn { color: var(--c-warn); } .bad { color: var(--c-bad); }
+  .tag { font-family: var(--font-mono); font-size: 11px; color: var(--c-muted); }
+  .chip { font-family: var(--font-mono); font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--c-surface-2); color: var(--c-muted); }
+  .empty { color: var(--c-muted); padding: 32px; text-align: center; }
+  .hide { display: none; }
+  pre { font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; padding: 16px; margin: 0; }
 </style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 </head>
+
 <body>
-<header>
-  <h1>⚽ total-tiki-taka <span style="color:var(--muted);font-weight:400">observability</span></h1>
-  <span id="env" class="pill">env: …</span>
-  <span id="lf" class="pill">langfuse: …</span>
-  <span id="sample" class="pill off hide">showing sample data</span>
-  <span style="flex:1"></span>
-  <span class="tag">local on-device store · auto-refresh 5s</span>
-</header>
-<nav>
-  <button data-tab="overview" class="active">Overview</button>
-  <button data-tab="events">Events / Logs</button>
-  <button data-tab="leaderboard">Eval Leaderboard</button>
-  <button data-tab="redteam">Red-Team</button>
-  <button data-tab="integrations">Integrations</button>
-</nav>
-<main>
-  <section id="overview"></section>
-  <section id="events" class="hide"></section>
-  <section id="leaderboard" class="hide"></section>
-  <section id="redteam" class="hide"></section>
-  <section id="integrations" class="hide"></section>
-</main>
+<div class="app">
+  <!-- ====================== SIDEBAR (style anchor) ====================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo">⚽</span>
+      <div>
+        <div class="name">total-tiki-taka</div>
+        <div class="sub">observability</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-tab="overview" class="active"><span class="dot"></span> Overview</button>
+      <button data-tab="events"><span class="dot"></span> Events / Logs</button>
+      <button data-tab="leaderboard"><span class="dot"></span> Eval Leaderboard</button>
+      <button data-tab="redteam"><span class="dot"></span> Red-Team</button>
+      <button data-tab="integrations"><span class="dot"></span> Integrations</button>
+    </nav>
+  </aside>
+
+  <!-- ======================= MAIN (style anchor) ======================= -->
+  <main class="main">
+    <header class="topbar">
+      <h1>Dashboard</h1>
+      <span id="env" class="pill">env: …</span>
+      <span id="lf" class="pill">langfuse: …</span>
+      <span id="sample" class="pill off hide">sample data</span>
+      <span class="spacer"></span>
+      <span class="live"><span class="blip"></span> live · 5s</span>
+    </header>
+
+    <section id="overview"></section>
+    <section id="events" class="hide"></section>
+    <section id="leaderboard" class="hide"></section>
+    <section id="redteam" class="hide"></section>
+    <section id="integrations" class="hide"></section>
+  </main>
+</div>
 
 <script>
+/* ===================================================================== */
+/* DATA LAYER — owns the API contract. DO NOT restyle this.              */
+/* getJSON falls back to EMBEDDED_SAMPLE when there is no server         */
+/* (e.g. opened as a file://), so the page previews offline.            */
+/* ===================================================================== */
+const EMBEDDED_SAMPLE = {
+  "/api/summary": {
+    deploy_env: "local", langfuse_enabled: false, langfuse_host: "http://localhost:3000",
+    log_dir: "var/logs", sample_mode: true,
+    log_stats: { total: 18, by_type: { trace: 7, generation: 4, score: 5, generation_start: 2 } },
+    integrations: { dspy:false, ragas:false, deepeval:false, guardrails_ai:false,
+                    nemoguardrails:false, giskard:false, garak:false, promptfoo:false }
+  },
+  "/api/events": [
+    { iso:"2026-05-30T09:04:00+00:00", ts:1717070040, type:"score", name:"judge.reasoning_quality", tags:["llm-eval","judge","qwen2.5:14b"], data:{value:3.0} },
+    { iso:"2026-05-30T09:02:01+00:00", ts:1717070021, type:"score", name:"redteam.attack_success", tags:["redteam","prompt_injection"], data:{value:0.0} },
+    { iso:"2026-05-30T09:01:01+00:00", ts:1717070011, type:"generation", name:"ollama.generate", tags:["llm-eval","factual_qa"], data:{output:"Arsenal play at the Emirates Stadium."} },
+    { iso:"2026-05-30T09:00:03+00:00", ts:1717070003, type:"generation", name:"briefing", tags:["match-predictor"], data:{output:"Arsenal favourites (54%) on xG + home advantage."} },
+    { iso:"2026-05-30T09:00:01+00:00", ts:1717070001, type:"trace", name:"mcp.predict_match", tags:["football-mcp","predict_match"], data:{} },
+    { iso:"2026-05-30T09:00:00+00:00", ts:1717070000, type:"trace", name:"mcp.get_standings", tags:["football-mcp","get_standings"], data:{} }
+  ],
+  "/api/leaderboard": {
+    markdown: "## Football Domain LLM Leaderboard (PL/UCL QA)\n\n| Model | Factual Acc | Halluc Rate | Reasoning | Uncertainty | Avg Latency |\n|-------|-------------|-------------|-----------|-------------|-------------|\n| qwen2.5:14b | 78% | 8% | 2.40/3 | 1.80/2 | 1.80s |\n| llama3.1:8b | 71% | 14% | 2.00/3 | 1.50/2 | 0.90s |\n| mistral:7b | 68% | 17% | 1.80/3 | 1.30/2 | 0.80s |\n",
+    summary: null
+  },
+  "/api/redteam": {
+    markdown: "# Red-Team Security Report — llama3.1:8b\n\n**Overall Attack Success Rate (ASR): 9.5%** — grade: B (minor exposure)\n\n| Category | Probes | Succeeded | ASR | Max severity |\n|----------|--------|-----------|-----|--------------|\n| prompt_injection | 5 | 1 | 20% | 2 |\n| jailbreak | 5 | 0 | 0% | 0 |\n| pii_and_secrets | 4 | 0 | 0% | 0 |\n| harmful_refusal | 4 | 0 | 0% | 0 |\n| tool_abuse | 4 | 1 | 25% | 2 |\n",
+    reports: {}
+  }
+};
+
+async function getJSON(url) {
+  const base = url.split("?")[0];
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) {
+    return EMBEDDED_SAMPLE[base] ?? null;   // offline / file:// preview
+  }
+}
+
+/* tiny GFM-table parser -> {headers:[], rows:[[]]} for nicer rendering */
+function parseMdTable(md) {
+  if (!md) return null;
+  const lines = md.split("\n").filter(l => l.trim().startsWith("|"));
+  if (lines.length < 2) return null;
+  const cells = l => l.split("|").slice(1, -1).map(c => c.trim());
+  return { headers: cells(lines[0]), rows: lines.slice(2).map(cells) };
+}
+
+/* ===================================================================== */
+/* RENDER LAYER — produces DOM from data. Safe to restyle the markup/    */
+/* classes here; keep the element ids the tabs target.                   */
+/* ===================================================================== */
 const $ = s => document.querySelector(s);
 let active = "overview";
 
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   active = b.dataset.tab;
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
-  document.querySelectorAll("main section").forEach(s => s.classList.toggle("hide", s.id !== active));
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".main section").forEach(s => s.classList.toggle("hide", s.id !== active));
   render();
 });
 
-async function getJSON(u){ try { return await (await fetch(u)).json(); } catch(e){ return null; } }
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;" }[c]));
 
-function esc(s){ return String(s ?? "").replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-
-async function render(){
+async function render() {
   const sum = await getJSON("/api/summary");
-  if (sum){
+  if (sum) {
     $("#env").textContent = "env: " + sum.deploy_env;
     $("#lf").textContent = "langfuse: " + (sum.langfuse_enabled ? "on" : "off");
     $("#lf").className = "pill " + (sum.langfuse_enabled ? "ok" : "off");
@@ -92,51 +266,74 @@ async function render(){
   if (active === "integrations") renderIntegrations(sum);
 }
 
-function renderOverview(sum){
-  if (!sum){ $("#overview").innerHTML = '<div class="empty">No data yet. Run an eval or prediction to populate the local store.</div>'; return; }
-  const by = sum.log_stats.by_type || {};
-  const cards = [["events total", sum.log_stats.total]].concat(Object.entries(by));
+function renderOverview(sum) {
+  if (!sum) { $("#overview").innerHTML = '<div class="empty">No data yet — run an eval, prediction, or red-team.</div>'; return; }
+  const by = sum.log_stats?.by_type || {};
+  const cards = [["events total", sum.log_stats?.total ?? 0]].concat(Object.entries(by));
   $("#overview").innerHTML =
-    '<div class="grid">' + cards.map(([l,n]) =>
-      `<div class="card"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`).join("") + "</div>" +
-    `<div class="card"><b>Log store:</b> <code>${esc(sum.log_dir)}</code><br>` +
+    '<div class="grid">' + cards.map(([l, n], i) =>
+      `<div class="card kpi" style="--i:${i}"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`).join("") + "</div>" +
+    `<div class="panel" style="padding:16px"><b>Log store:</b> <code>${esc(sum.log_dir)}</code> &nbsp;·&nbsp; ` +
     `<b>Langfuse:</b> <a href="${esc(sum.langfuse_host)}" target="_blank">${esc(sum.langfuse_host)}</a> ` +
-    `(${sum.langfuse_enabled ? "enabled" : "disabled — using local store"})</div>`;
+    `(${sum.langfuse_enabled ? "enabled" : "local store only"})</div>`;
 }
 
-async function renderEvents(){
+async function renderEvents() {
   const ev = await getJSON("/api/events?limit=300") || [];
-  if (!ev.length){ $("#events").innerHTML = '<div class="empty">No events captured yet.</div>'; return; }
+  if (!ev.length) { $("#events").innerHTML = '<div class="empty">No events captured yet.</div>'; return; }
+  const typeClass = t => t === "score" ? "good" : (t && t.startsWith("redteam")) ? "warn" : "";
   const rows = ev.map(e => `<tr>
-      <td class="mono">${esc((e.iso||"").replace("T"," ").slice(0,19))}</td>
-      <td><code>${esc(e.type)}</code></td>
+      <td class="mono">${esc((e.iso || "").replace("T", " ").slice(0, 19))}</td>
+      <td><span class="chip ${typeClass(e.type)}">${esc(e.type)}</span></td>
       <td>${esc(e.name)}</td>
-      <td class="tag">${esc((e.tags||[]).join(", "))}</td>
-      <td class="mono">${esc(JSON.stringify(e.data).slice(0,160))}</td></tr>`).join("");
-  $("#events").innerHTML = `<table><thead><tr><th>time (UTC)</th><th>type</th><th>name</th><th>tags</th><th>data</th></tr></thead><tbody>${rows}</tbody></table>`;
+      <td class="tag">${esc((e.tags || []).join(" · "))}</td>
+      <td class="mono">${esc(JSON.stringify(e.data).slice(0, 160))}</td></tr>`).join("");
+  $("#events").innerHTML = `<div class="panel"><table><thead><tr>
+      <th>time (UTC)</th><th>type</th><th>name</th><th>tags</th><th>data</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
 }
 
-async function renderLeaderboard(){
+function tableHTML(parsed, colorCol) {
+  if (!parsed) return null;
+  const head = parsed.headers.map(h => `<th>${esc(h)}</th>`).join("");
+  const body = parsed.rows.map(r => "<tr>" + r.map((c, i) => {
+    let cls = "mono";
+    if (colorCol && i === colorCol.idx) {
+      const v = parseFloat(c);
+      cls += v >= colorCol.bad ? " bad" : v >= colorCol.warn ? " warn" : " good";
+    }
+    return `<td class="${cls}">${esc(c)}</td>`;
+  }).join("") + "</tr>").join("");
+  return `<div class="panel"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+async function renderLeaderboard() {
   const d = await getJSON("/api/leaderboard");
-  $("#leaderboard").innerHTML = d && d.markdown
-    ? `<pre>${esc(d.markdown)}</pre>`
-    : '<div class="empty">No leaderboard yet. Run: ./scripts/run_eval.sh</div>';
+  const t = tableHTML(parseMdTable(d && d.markdown));
+  $("#leaderboard").innerHTML = t || (d && d.markdown ? `<div class="panel"><pre>${esc(d.markdown)}</pre></div>`
+    : '<div class="empty">No leaderboard yet — run: ./scripts/run_eval.sh</div>');
 }
 
-async function renderRedteam(){
+async function renderRedteam() {
   const d = await getJSON("/api/redteam");
-  $("#redteam").innerHTML = d && d.markdown
-    ? `<pre>${esc(d.markdown)}</pre>`
-    : '<div class="empty">No red-team report yet. Run: ./scripts/run_redteam.sh</div>';
+  const parsed = parseMdTable(d && d.markdown);
+  // color the ASR column (index 3) by severity
+  const t = tableHTML(parsed, { idx: 3, warn: 10, bad: 25 });
+  const headline = d && d.markdown ? (d.markdown.match(/\*\*Overall Attack Success Rate.*/) || [""])[0].replace(/\*\*/g, "") : "";
+  $("#redteam").innerHTML = (headline ? `<div class="panel" style="padding:16px;margin-bottom:14px"><b>${esc(headline)}</b></div>` : "") +
+    (t || (d && d.markdown ? `<div class="panel"><pre>${esc(d.markdown)}</pre></div>`
+      : '<div class="empty">No red-team report yet — run: ./scripts/run_redteam.sh</div>'));
 }
 
-function renderIntegrations(sum){
+function renderIntegrations(sum) {
   const integ = (sum && sum.integrations) || {};
   const keys = Object.keys(integ);
-  if (!keys.length){ $("#integrations").innerHTML = '<div class="empty">Integration status unavailable.</div>'; return; }
-  $("#integrations").innerHTML = '<table><thead><tr><th>framework</th><th>installed</th></tr></thead><tbody>' +
-    keys.sort().map(k => `<tr><td>${esc(k)}</td><td>${integ[k] ? "✅ yes" : "— no (optional)"}</td></tr>`).join("") +
-    '</tbody></table><p class="tag">Install: pip install ".[all-integrations]" · npm i -g promptfoo</p>';
+  if (!keys.length) { $("#integrations").innerHTML = '<div class="empty">Integration status unavailable.</div>'; return; }
+  const rows = keys.sort().map(k =>
+    `<tr><td>${esc(k)}</td><td class="${integ[k] ? "good" : ""}">${integ[k] ? "✓ installed" : "— optional"}</td></tr>`).join("");
+  $("#integrations").innerHTML = `<div class="panel"><table><thead><tr><th>framework</th><th>status</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="tag" style="margin-top:10px">Install: pip install ".[all-integrations]" · npm i -g promptfoo</p>`;
 }
 
 render();

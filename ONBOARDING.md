@@ -45,6 +45,7 @@ to develop or test.
 | Wire an OSS framework | `llm_eval/integrations.py`, `shared/guardrails.py` |
 | Local infra | `infra/local/docker-compose.yml` |
 | AWS infra | `infra/aws/*.tf` |
+| Restyle the dashboard | `dashboard/static/index.html` (tokens + sections) — see `dashboard/DESIGN.md` |
 
 ## How to extend safely
 Read the 6 invariants in `CLAUDE.md`. In short: keep imports side-effect-free,
