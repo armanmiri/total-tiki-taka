@@ -1,0 +1,20 @@
+{
+  "//": "Copy the football-mcp block into your Claude Desktop config:",
+  "//_macos_path": "~/Library/Application Support/Claude/claude_desktop_config.json",
+  "//_use_dry_run": "Add \"--dry-run\" to args to test with mocked data and no API keys.",
+  "mcpServers": {
+    "football-mcp": {
+      "command": "python",
+      "args": ["-m", "football_mcp.server"],
+      "env": {
+        "DEPLOY_ENV": "local",
+        "DRY_RUN": "false",
+        "FOOTBALL_DATA_API_KEY": "your-football-data-org-key",
+        "ODDS_API_KEY": "your-the-odds-api-key",
+        "LANGFUSE_HOST": "http://localhost:3000",
+        "LANGFUSE_PUBLIC_KEY": "pk-lf-local",
+        "LANGFUSE_SECRET_KEY": "sk-lf-local"
+      }
+    }
+  }
+}
