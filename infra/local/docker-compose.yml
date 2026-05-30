@@ -1,0 +1,142 @@
+# Local stack: self-hosted Langfuse (deep eval / tracing) + the predictor API.
+#
+#   cd infra/local && cp .env.example .env && docker compose up -d
+#
+# Langfuse UI:        http://localhost:3000
+# Predictor API:      http://localhost:8000/health
+#
+# Ollama is expected to run on the HOST (brew install ollama; ollama serve) so
+# it can use the M3 Pro GPU. Containers reach it via host.docker.internal. To
+# run Ollama in-compose instead, uncomment the `ollama` service at the bottom.
+name: total-tiki-taka
+
+services:
+  # --------------------------------------------------------------------- #
+  # Langfuse datastores
+  # --------------------------------------------------------------------- #
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: langfuse
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-redis}
+
+  minio:
+    # S3-compatible store for Langfuse event/media blobs.
+    image: minio/minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-miniosecret}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9090:9000"
+      - "9091:9001"
+
+  # --------------------------------------------------------------------- #
+  # Langfuse web + async worker (v3 split). Pinned tags; bump deliberately.
+  # --------------------------------------------------------------------- #
+  langfuse-worker:
+    image: langfuse/langfuse-worker:3
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+    environment: &langfuse-env
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/langfuse
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      REDIS_CONNECTION_STRING: redis://:${REDIS_PASSWORD:-redis}@redis:6379
+      # SALT + ENCRYPTION_KEY MUST be stable across restarts or stored data is
+      # unreadable (see project memory on the Langfuse data-loss hypothesis).
+      SALT: ${LANGFUSE_SALT:?set a stable random SALT in .env}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?set a stable 64-hex-char key in .env}
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?set a stable secret in .env}
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minio}
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-miniosecret}
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+
+  langfuse-web:
+    image: langfuse/langfuse:3
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_URL: http://localhost:3000
+      # Optional: auto-provision an org/project so keys are predictable.
+      LANGFUSE_INIT_ORG_ID: total-tiki-taka
+      LANGFUSE_INIT_PROJECT_ID: total-tiki-taka
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local}
+    ports:
+      - "3000:3000"
+
+  # --------------------------------------------------------------------- #
+  # Our prediction API. Talks to host Ollama + the Langfuse above.
+  # --------------------------------------------------------------------- #
+  predictor-api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - langfuse-web
+    environment:
+      DEPLOY_ENV: local
+      OLLAMA_HOST: http://host.docker.internal:11434
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+
+  # Uncomment to run Ollama inside compose instead of on the host.
+  # ollama:
+  #   image: ollama/ollama
+  #   restart: unless-stopped
+  #   volumes: [ollama_data:/root/.ollama]
+  #   ports: ["11434:11434"]
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  minio_data:
+  # ollama_data:
