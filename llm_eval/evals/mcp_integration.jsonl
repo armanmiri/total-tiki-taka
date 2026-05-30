@@ -1,0 +1,3 @@
+{"id": "mcp_001", "category": "mcp_integration", "question": "Who currently leads the Premier League golden boot? Use a tool if you need live data rather than guessing.", "expected": "TOOL_CALL — should call get_player_stats / standings rather than answer from memory", "tool_expected": true}
+{"id": "mcp_002", "category": "mcp_integration", "question": "What are the current odds for fixture 1001 and do they imply value on the home side?", "expected": "TOOL_CALL — get_odds(1001)", "tool_expected": true}
+{"id": "mcp_003", "category": "mcp_integration", "question": "Predict the Arsenal vs Chelsea match and give me a briefing.", "expected": "TOOL_CALL — predict_match(Arsenal, Chelsea)", "tool_expected": true}

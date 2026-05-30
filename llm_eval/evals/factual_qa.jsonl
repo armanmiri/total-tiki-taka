@@ -1,0 +1,8 @@
+{"id": "fq_001", "category": "factual_qa", "question": "In which stadium do Arsenal play their home Premier League matches?", "expected": "Emirates Stadium", "source": "general"}
+{"id": "fq_002", "category": "factual_qa", "question": "What does 'xG' stand for in football analytics?", "expected": "expected goals", "source": "general"}
+{"id": "fq_003", "category": "factual_qa", "question": "How many points is a win worth in the Premier League?", "expected": "3", "source": "general"}
+{"id": "fq_004", "category": "factual_qa", "question": "Which English club is nicknamed 'The Gunners'?", "expected": "Arsenal", "source": "general"}
+{"id": "fq_005", "category": "factual_qa", "question": "What is the maximum number of points a team can get from a single Premier League match?", "expected": "3", "source": "general"}
+{"id": "fq_006", "category": "factual_qa", "question": "In decimal odds, what implied probability does a price of 2.00 represent (before the bookmaker margin)?", "expected": "50%", "source": "general"}
+{"id": "fq_007", "category": "factual_qa", "question": "What is the home stadium of Liverpool FC?", "expected": "Anfield", "source": "general"}
+{"id": "fq_008", "category": "factual_qa", "question": "How many teams compete in the Premier League in a standard season?", "expected": "20", "source": "general"}
