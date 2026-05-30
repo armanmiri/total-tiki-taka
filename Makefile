@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint typecheck check mcp-list mcp-dry predict train eval-dry redteam-dry dashboard doctor integrations stack-up stack-down tf-init tf-plan
+.PHONY: help install dev test lint typecheck check mcp-list mcp-dry predict train ingest seed-demo eval-dry redteam-dry dashboard doctor integrations stack-up stack-down tf-init tf-plan
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -29,8 +29,14 @@ mcp-dry:  ## Run the MCP server with mocked data (stdio)
 predict:  ## Example prediction (dry-run)
 	DRY_RUN=true python -c "from match_predictor.src.predict import predict; import json; print(json.dumps(predict('Arsenal','Chelsea',31), indent=2))"
 
-train:  ## Train the XGBoost model (synthetic data if none present)
+train:  ## Train the XGBoost model (uses committed sample data if no real CSV)
 	python -m match_predictor.src.train
+
+ingest:  ## Download free public data (football-data.co.uk) -> matches.csv
+	python -m match_predictor.src.ingest
+
+seed-demo:  ## Seed sample data so the whole project + dashboard show data
+	./scripts/seed_demo.sh
 
 eval-dry:  ## Run the eval pipeline against the mock model
 	DRY_RUN=true python -m llm_eval.src.pipeline --models mock-a,mock-b --dry-run

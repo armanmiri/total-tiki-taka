@@ -1,7 +1,5 @@
 """Shared pytest fixtures. Forces dry-run so the whole suite is offline."""
 
-import os
-
 import pytest
 
 
