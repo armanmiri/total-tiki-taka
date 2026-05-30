@@ -41,3 +41,19 @@ def test_predict_end_to_end_dry_run():
 def test_predict_without_briefing():
     out = predict("Liverpool", "Manchester City", with_briefing=False)
     assert "briefing" not in out
+
+
+def test_sample_dataset_schema_is_trainable():
+    # The committed sample lets the whole project train a real model offline.
+    import csv
+    from pathlib import Path
+
+    sample = Path(__file__).resolve().parents[1] / "match_predictor" / "data" / "sample" / "matches.csv"
+    assert sample.exists(), "sample matches.csv should be committed"
+    with open(sample) as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) > 50
+    header = rows[0].keys()
+    for col in FEATURE_ORDER + ["result"]:
+        assert col in header
+    assert all(r["result"] in {"0", "1", "2"} for r in rows)

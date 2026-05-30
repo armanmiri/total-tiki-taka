@@ -118,15 +118,74 @@ def get_fixtures(league: str = "PL", matchday: int | None = None) -> list[dict]:
 
 
 def get_player_stats(player_name: str, season: int | None = None) -> dict:
-    # NOTE: real impl scrapes FBref (Week 2). Mock-only for now.
-    return _MOCK_PLAYERS.get(player_name.lower().strip(),
-                             {"player": player_name, "note": "no data (FBref scraper not yet implemented)"})
+    """Player stats via FBref (soccerdata) when available, else mock.
+
+    Real data needs the optional `soccerdata` package (pip install ".[data]").
+    Falls back to mock in dry-run, when soccerdata is missing, or on any error,
+    so this is always safe to call.
+    """
+    if settings.dry_run:
+        return _MOCK_PLAYERS.get(player_name.lower().strip(),
+                                 {"player": player_name, "note": "mock (dry-run)"})
+
+    def _producer():
+        try:
+            import soccerdata as sd
+
+            fbref = sd.FBref(leagues="ENG-Premier League",
+                             seasons=[str(season)] if season else ["2324"])
+            stats = fbref.read_player_season_stats(stat_type="standard")
+            mask = stats.index.get_level_values("player").str.lower() == player_name.lower().strip()
+            rows = stats[mask]
+            if len(rows) == 0:
+                return _MOCK_PLAYERS.get(player_name.lower().strip(),
+                                         {"player": player_name, "note": "no FBref match"})
+            r = rows.iloc[0]
+            return {"player": player_name, "team": rows.index.get_level_values("team")[0],
+                    "goals": int(r.get(("Performance", "Gls"), 0)),
+                    "assists": int(r.get(("Performance", "Ast"), 0)),
+                    "xg": float(r.get(("Expected", "xG"), 0.0)),
+                    "xa": float(r.get(("Expected", "xAG"), 0.0)),
+                    "source": "fbref"}
+        except ImportError:
+            return _MOCK_PLAYERS.get(player_name.lower().strip(),
+                                     {"player": player_name, "note": "install .[data] for FBref"})
+        except Exception as exc:  # network/schema drift
+            log.warning("FBref lookup failed (%s); using mock.", exc)
+            return _MOCK_PLAYERS.get(player_name.lower().strip(),
+                                     {"player": player_name, "note": "fbref error"})
+
+    return cache.cached(f"player:{player_name.lower()}:{season}", cache.TTL_HISTORICAL, _producer)
 
 
 def get_xg_data(team: str, season: int | None = None) -> dict:
-    # NOTE: real impl scrapes Understat (Week 2). Mock-only for now.
-    return _MOCK_XG.get(team.lower().strip(),
-                        {"team": team, "note": "no data (Understat scraper not yet implemented)"})
+    """Team xG via Understat (soccerdata) when available, else mock."""
+    if settings.dry_run:
+        return _MOCK_XG.get(team.lower().strip(), {"team": team, "note": "mock (dry-run)"})
+
+    def _producer():
+        try:
+            import soccerdata as sd
+
+            us = sd.Understat(leagues="ENG-Premier League",
+                              seasons=[str(season)] if season else ["2324"])
+            team_stats = us.read_team_match_stats()
+            mask = team_stats.index.get_level_values("team").str.lower() == team.lower().strip()
+            rows = team_stats[mask]
+            if len(rows) == 0:
+                return _MOCK_XG.get(team.lower().strip(), {"team": team, "note": "no Understat match"})
+            xg_for = float(rows["xg"].sum())
+            xg_against = float(rows["xga"].sum())
+            return {"team": team, "xg_for": round(xg_for, 1), "xg_against": round(xg_against, 1),
+                    "performance": f"{rows['xg'].sum() - rows.get('scored', rows['xg']).sum():+.1f} vs xG",
+                    "source": "understat"}
+        except ImportError:
+            return _MOCK_XG.get(team.lower().strip(), {"team": team, "note": "install .[data] for Understat"})
+        except Exception as exc:
+            log.warning("Understat lookup failed (%s); using mock.", exc)
+            return _MOCK_XG.get(team.lower().strip(), {"team": team, "note": "understat error"})
+
+    return cache.cached(f"xg:{team.lower()}:{season}", cache.TTL_HISTORICAL, _producer)
 
 
 def get_odds(fixture_id: int) -> dict:

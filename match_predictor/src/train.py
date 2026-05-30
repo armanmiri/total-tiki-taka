@@ -22,15 +22,27 @@ import numpy as np
 from match_predictor.src.features import FEATURE_ORDER
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "processed" / "matches.csv"
+SAMPLE = Path(__file__).resolve().parents[1] / "data" / "sample" / "matches.csv"
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "xgb_v1.pkl"
 
 
-def _load_or_synthesize() -> tuple[np.ndarray, np.ndarray]:
-    """Load processed matches, or synthesize a small set so training runs."""
+def _data_source() -> Path | None:
+    """Prefer real processed data; fall back to the committed sample so the
+    project trains a real model fully offline; else None (synthesize)."""
     if DATA.exists():
+        return DATA
+    if SAMPLE.exists():
+        return SAMPLE
+    return None
+
+
+def _load_or_synthesize() -> tuple[np.ndarray, np.ndarray]:
+    """Load processed/sample matches, or synthesize a set so training runs."""
+    source = _data_source()
+    if source is not None:
         import pandas as pd
 
-        df = pd.read_csv(DATA)
+        df = pd.read_csv(source)
         X = df[FEATURE_ORDER].to_numpy(dtype=float)
         y = df["result"].to_numpy()  # 0=home,1=draw,2=away, time-ordered
         return X, y
@@ -74,9 +86,11 @@ def train() -> dict:
     with open(MODEL_PATH, "wb") as fh:
         pickle.dump(model, fh)
 
+    src = _data_source()
     metrics = {"log_loss": round(ll, 4), "brier": round(brier, 4),
                "n_train": int(cut), "n_test": int(len(X) - cut),
-               "synthetic": not DATA.exists(), "model_path": str(MODEL_PATH)}
+               "data_source": str(src) if src else "synthetic",
+               "synthetic": src is None, "model_path": str(MODEL_PATH)}
     print("Training complete:", metrics)
     return metrics
 
