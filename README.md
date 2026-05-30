@@ -1,9 +1,14 @@
 # ⚽️ total-tiki-taka
 
-Open-source football AI portfolio — three connected projects that share one
-data layer, one swappable LLM client, and one self-hosted **Langfuse** instance
-for tracing and deep eval. Runs **100% locally** on Apple Silicon (Ollama), and
-ships a **ready-to-deploy AWS stack** (ECS Fargate + Bedrock).
+An open-source **football-AI platform**: three connected projects (an MCP data
+server, a calibrated match-prediction pipeline, and an LLM evaluation harness)
+on top of a shared **observability + security** layer — self-hosted **Langfuse**
+tracing, an **on-device log store**, an **LLM red-team** suite, output
+**guardrails**, and a local **observability dashboard**.
+
+Runs **100% locally and free** on Apple Silicon (Ollama), and ships a
+**ready-to-deploy AWS stack** (ECS Fargate + Bedrock). Switch between them with a
+single env var.
 
 [![CI](https://github.com/armanmiri/total-tiki-taka/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.11+-blue)
@@ -15,97 +20,110 @@ ships a **ready-to-deploy AWS stack** (ECS Fargate + Bedrock).
 
 | # | Project | What it is | Primary signal |
 |---|---------|------------|----------------|
-| 1 | **football-mcp** (`football_mcp/`) | An MCP server exposing 11 PL/UCL data tools to any LLM (Claude Desktop, etc.) | MCP + LLM engineering |
-| 2 | **match-predictor** (`match_predictor/`) | XGBoost match-outcome model + a local-LLM reasoning layer, served over REST and as an MCP tool | Applied ML + fusion |
-| 3 | **llm-football-eval** (`llm_eval/`) | Multi-model eval harness: LLM-as-a-judge, hallucination traps, regression gate, published leaderboard | Eval + safety thinking |
+| 1 | **football-mcp** (`football_mcp/`) | MCP server exposing **11 PL/UCL data tools** to any LLM (Claude Desktop, etc.) | MCP + LLM engineering |
+| 2 | **match-predictor** (`match_predictor/`) | Calibrated **XGBoost** outcome model + a local-LLM reasoning layer, served over REST and as an MCP tool | Applied ML + fusion |
+| 3 | **llm-football-eval** (`llm_eval/`) | **LLM-as-a-judge** eval harness + a **security red-team** suite + regression gate + leaderboard | Eval + safety / red-teaming |
 
 They link together: project 2's `predict_match` is exposed through project 1's
-MCP server; project 3 evaluates the models used by 1 and 2. Every LLM call in
-all three flows through a shared Langfuse trace.
+MCP server; project 3 evaluates (and attacks) the models used by 1 and 2. Every
+LLM call flows through a shared trace + the on-device log store.
 
 ```
-┌─────────────┐   tools    ┌──────────────┐   predict_match   ┌────────────────┐
-│ Claude /    │──────────▶ │ football-mcp │ ─────────────────▶│ match-predictor│
-│ any client  │            │  (project 1) │                   │  (project 2)   │
-└─────────────┘            └──────┬───────┘                   └───────┬────────┘
-                                  │  every LLM call traced            │
-                                  ▼                                   ▼
-                           ┌────────────────────────────────────────────┐
-                           │   self-hosted Langfuse  (tracing + scores)  │
-                           └────────────────────────────────────────────┘
-                                  ▲
-                                  │ judged eval runs + leaderboard
-                           ┌──────┴───────┐
-                           │ llm-football │  (project 3)
-                           │   -eval      │
-                           └──────────────┘
+┌────────────┐  tools   ┌──────────────┐  predict_match  ┌────────────────┐
+│ Claude /   │────────▶ │ football-mcp │ ───────────────▶│ match-predictor│
+│ any client │          │  (project 1) │                 │  (project 2)   │
+└────────────┘          └──────┬───────┘                 └───────┬────────┘
+                               │   every LLM call traced + logged │
+                               ▼                                  ▼
+              ┌───────────────────────────────────────────────────────────┐
+              │  shared/  Langfuse (deep traces)  +  logsink (on-device)    │
+              └───────────────────────────────────────────────────────────┘
+                ▲ judged eval + red-team        ▲ reads logsink + results
+         ┌──────┴────────┐               ┌──────┴───────┐
+         │ llm-eval +    │               │ dashboard/   │  http://localhost:8050
+         │ redteam (p3)  │               │ (local UI)   │
+         └───────────────┘               └──────────────┘
 ```
 
-## Quickstart (offline, no keys)
+## Quickstart (offline, zero keys)
 
 ```bash
-pip install -e ".[dev]"
-
-# 1. MCP tools catalogue
-python -m football_mcp.server --list
-
-# 2. A full prediction on mocked data
-make predict            # or: DRY_RUN=true python -c "..."
-
-# 3. The eval pipeline against a mock model (writes results/leaderboard.md)
-make eval-dry
-
-# 4. The whole test suite (offline)
-make test
+./scripts/bootstrap.sh      # venv + deps + .env + stable Langfuse secrets
+./scripts/run_tests.sh      # full offline suite (DRY_RUN, mock data + mock LLM)
+./scripts/run_eval.sh       # functional eval  -> llm_eval/results/leaderboard.md
+./scripts/run_redteam.sh    # security red-team -> llm_eval/results/redteam_report.md
+./scripts/run_predict.sh Arsenal Chelsea 31   # a full prediction + briefing
+./scripts/run_dashboard.sh  # observability UI at http://localhost:8050
 ```
 
-Everything above runs with **mocked data and an offline mock LLM** — no API
-keys, no Ollama, no network. That is the `DRY_RUN=true` path used by CI.
+Everything above runs with **mocked data + an offline mock LLM** — no API keys,
+no Ollama, no network. That's the `DRY_RUN=true` path CI uses. Run
+`./scripts/doctor.sh` any time for a live "what's ready / what to add" report.
 
-## Running for real (local)
+## Platform capabilities (the shared layer)
 
-1. `cp .env.example .env` and fill in the free API keys (see **docs/SETUP.md**).
-2. `brew install ollama && ollama serve`, then `ollama pull llama3.1:8b`.
-3. `make stack-up` to start self-hosted Langfuse + the predictor API.
-4. Point Claude Desktop at the server (`examples/claude_desktop_config.json`).
+| Capability | Module | Notes |
+|------------|--------|-------|
+| Swappable LLM client | `shared/llm.py` | Ollama (local) · Bedrock (AWS) · Mock (offline) — one interface |
+| Deep tracing | `shared/observability.py` + Langfuse | self-hosted; no-op when keys absent |
+| On-device log store | `shared/logsink.py` | every event → JSONL in `var/logs/`; survives Langfuse being off |
+| Observability UI | `dashboard/` | FastAPI + static page over logsink + eval/red-team results |
+| Security red-team | `llm_eval/redteam/` | injection · jailbreak · secret/PII leak · harmful-refusal · tool abuse → **ASR report** |
+| Output guardrails | `shared/guardrails.py` | secret / system-prompt leak scanner; Guardrails AI / NeMo pluggable |
+| Input validation | `shared/security.py` | blocks SSRF / path-traversal / control chars in tool args |
+| OSS integrations | `llm_eval/integrations.py` | DSPy · RAGAS · DeepEval · Giskard · promptfoo · garak · Guardrails · NeMo (all optional) |
 
-## Deploying to AWS
+## Two deployments, one codebase
 
-`infra/aws/` is a Terraform ECS Fargate stack (predictor API behind an ALB,
-optional self-hosted Langfuse, Bedrock for inference — no GPU). It is
-**ready to deploy but intentionally not applied**:
+| | Local (free) | AWS |
+|--|--------------|-----|
+| Inference | Ollama (M3 Pro GPU) | Amazon Bedrock (no GPU) |
+| Orchestration | `infra/local/` docker-compose | `infra/aws/` Terraform ECS Fargate + ALB |
+| Observability | Langfuse + on-device logsink + dashboard | Langfuse on Fargate + CloudWatch |
+| Cost | `$0/month` | pay-per-use |
+| Switch | `DEPLOY_ENV=local` | `DEPLOY_ENV=aws` |
+
+AWS is **ready but never applied for you**: `make tf-init && make tf-plan` to
+review.
+
+## Optional: cross-check with industry tools
 
 ```bash
-make tf-init
-make tf-plan      # review only
+pip install ".[all-integrations]"   # DSPy, RAGAS, DeepEval, Giskard, Guardrails, NeMo, garak
+npm i -g promptfoo                  # declarative eval/red-team in CI
+make integrations                   # show what's installed
+GARAK=1 ./scripts/run_redteam.sh llama3.1:8b   # also run NVIDIA garak
 ```
-
-See **docs/SETUP.md** for the prerequisites and **docs/DEEP_DIVE.md** for how
-the `local` ↔ `aws` switch works.
 
 ## Documentation
 
-- **docs/ARCHITECTURE.md** — high-level system map (start here).
-- **docs/DEEP_DIVE.md** — deep technical walkthrough of every module.
-- **docs/SETUP.md** — exactly what to install, configure, and get keys for.
-- **docs/NEXT_STEPS.md** — the plan after you take this off this machine.
-- **docs/Arman_ML_Project_Roadmap.docx** — the source roadmap (now updated with
-  the Langfuse + dual-deployment additions).
+- **README.md** — you are here (the front door).
+- **CLAUDE.md** / **ONBOARDING.md** — for contributors & a second Claude Code account.
+- **docs/ARCHITECTURE.md** — high-level system map.
+- **docs/DEEP_DIVE.md** — module-by-module technical walkthrough.
+- **docs/SETUP.md** — what to install, configure, and get keys for (+ mock data).
+- **docs/STATUS.md** — live gap analysis (done / pending / what *you* must add).
+- **docs/NEXT_STEPS.md** — device-handoff run checklist.
+- **docs/total-tiki-taka_Technical_Guide.docx** — in-depth, queryable explainer of the whole system.
+- **docs/Arman_ML_Project_Roadmap.docx** — strategic roadmap (+ v2 addendum).
 
 ## Repo layout
 
 ```
 total-tiki-taka/
-├── shared/            # config, swappable LLM client, Langfuse, cache, data
-├── football_mcp/      # project 1 — MCP server + tools
-├── match_predictor/   # project 2 — features, train, predict, briefing, API
-├── llm_eval/          # project 3 — runner, judge, metrics, report, regression
+├── shared/            # config · LLM client · Langfuse · logsink · cache · data · security · guardrails
+├── football_mcp/      # project 1 — MCP server + 11 tools
+├── match_predictor/   # project 2 — features, train, predict, briefing, FastAPI
+├── llm_eval/          # project 3 — eval harness + redteam/ + integrations
+├── dashboard/         # local observability UI (FastAPI + static)
 ├── infra/
-│   ├── local/         # docker-compose: Langfuse + datastores + API
+│   ├── local/         # docker-compose: Langfuse + datastores + API + dashboard
 │   ├── aws/           # Terraform: ECS Fargate + ALB + Langfuse + Bedrock
-│   └── docker/        # shared Dockerfile
-├── tests/             # offline test suite (one test per MCP tool, + more)
-├── docs/              # architecture, deep-dive, setup, next-steps, roadmap.docx
+│   ├── docker/        # shared Dockerfile
+│   └── redteam/       # garak config
+├── scripts/           # bootstrap · doctor · run_* (everything is a script)
+├── tests/             # offline suite (tools, predictor, eval, security, logsink, dashboard)
+├── docs/              # architecture · deep-dive · setup · status · next-steps · .docx guides
 └── examples/          # Claude Desktop config + demo queries
 ```
 

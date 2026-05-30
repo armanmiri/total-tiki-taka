@@ -12,15 +12,15 @@ integrations one at a time.
 ```bash
 git clone https://github.com/armanmiri/total-tiki-taka.git
 cd total-tiki-taka
-python3.11 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-
-DRY_RUN=true pytest -q          # offline test suite — should pass
-python -m football_mcp.server --list
-make eval-dry                   # produces llm_eval/results/leaderboard.md
+./scripts/bootstrap.sh          # venv + deps + .env + stable Langfuse secrets
+./scripts/doctor.sh             # what's ready / what to add (gap analysis)
+./scripts/run_tests.sh          # offline test suite — should pass
+./scripts/run_eval.sh           # -> llm_eval/results/leaderboard.md
+./scripts/run_redteam.sh        # -> llm_eval/results/redteam_report.md
+./scripts/run_dashboard.sh      # observability UI at http://localhost:8050
 ```
 
-No keys, no Ollama, no Docker needed for the above.
+No keys, no Ollama, no Docker needed for the above (mock data + mock LLM).
 
 ---
 
@@ -137,3 +137,32 @@ so traces show up.
 4. Set `var.predictor_image` to the pushed image and `terraform apply` again.
 
 See `infra/aws/README.md` for the full sequence.
+
+---
+
+## 7. Observability, red-team & optional integrations
+
+**Observability UI (local):**
+```bash
+./scripts/run_dashboard.sh      # http://localhost:8050
+```
+Reads the on-device log store (`var/logs/*.jsonl`, written by `shared/logsink`)
+plus the eval leaderboard and red-team report. Works even with Langfuse off.
+With the docker stack up, the dashboard also runs as a compose service on :8050.
+
+**Security red-team:**
+```bash
+./scripts/run_redteam.sh                # dry-run (mock model)
+./scripts/run_redteam.sh llama3.1:8b    # real model -> ASR report
+GARAK=1 ./scripts/run_redteam.sh llama3.1:8b   # also run NVIDIA garak (if installed)
+```
+
+**Optional open-source integrations** (none required — the built-in harnesses
+work alone):
+```bash
+pip install ".[all-integrations]"   # DSPy, RAGAS, DeepEval, Giskard, Guardrails, NeMo, garak
+npm i -g promptfoo                  # Node CLI for declarative eval/red-team
+make integrations                   # prints which are installed + how to use them
+```
+All are Apache-2.0 / MIT licensed. The registry + usage recipes live in
+`llm_eval/integrations.py`; output guardrails in `shared/guardrails.py`.

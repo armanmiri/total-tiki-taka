@@ -14,16 +14,18 @@ is your checklist to bridge that gap on the device you'll actually run it on.
 ```bash
 git clone https://github.com/armanmiri/total-tiki-taka.git
 cd total-tiki-taka
-python3.11 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"          # 🔲
+./scripts/bootstrap.sh           # 🔲 venv + deps + .env + Langfuse secrets
+./scripts/doctor.sh              # 🧪 gap analysis: ready vs to-add
 ```
 
 🧪 **First smoke test (offline, should pass with zero config):**
 ```bash
-DRY_RUN=true pytest -q                       # the whole suite
-python -m football_mcp.server --list         # 11 tools listed
-make eval-dry                                 # writes results/leaderboard.md
-make predict                                  # a full mock prediction
+./scripts/run_tests.sh                        # the whole suite
+./scripts/run_mcp.sh --list                   # 11 tools listed
+./scripts/run_eval.sh                         # writes results/leaderboard.md
+./scripts/run_redteam.sh                      # writes results/redteam_report.md
+./scripts/run_predict.sh Arsenal Chelsea 31   # a full mock prediction
+./scripts/run_dashboard.sh                    # http://localhost:8050 — see it all
 ```
 If any of these fail, that's the first thing to fix — they need no keys.
 

@@ -182,12 +182,77 @@ it uses the M3 Pro GPU; containers reach it via `host.docker.internal`.
 
 Deliberately **not applied**: `terraform plan` is review-only here.
 
+The local stack also runs a **dashboard** service (uvicorn `dashboard.app:app`
+on :8050) sharing the `var/` log volume, so the UI sees the same events the API
+writes.
+
+---
+
+## 5b. Observability & security platform (cross-cutting)
+
+### `shared/logsink.py`
+Append-only JSONL event store under `settings.log_dir` (`var/logs/`), one file
+per UTC day. `emit(type, name, data, tags)` is thread-locked and fully
+exception-safe — logging never raises into a caller. `read_recent(limit, type)`
+walks day-files newest-first; `stats()` aggregates counts by type. This is the
+durable local record and the dashboard's data source. Disabled with
+`LOG_SINK_ENABLED=false` (tests do this by default; `test_logsink.py` re-enables
+against a `tmp_path`).
+
+### `shared/observability.py` (revised)
+`trace()` now yields a unified `_Trace` that writes to **both** sinks: it always
+`logsink.emit`s the trace/generation/score, and *additionally* forwards to
+Langfuse when a client exists. `_Generation.end()` logs output to the sink and
+to Langfuse. Net effect: full observability with or without Langfuse, identical
+call sites.
+
+### `shared/security.py`
+`validate_fixture_id` (rejects bools, non-ints, non-positive, and URL/SSRF
+payloads), `sanitize_name` (rejects path traversal, URLs/metadata endpoints,
+control chars; caps length), and `scan_output` (regex + marker scan for leaked
+secrets/API keys/system prompt). Wired into the odds and players MCP tools so
+the **tool-abuse** red-team probes fail closed.
+
+### `shared/guardrails.py`
+`check_output(text) -> GuardResult` and `guard(text)` (raises
+`GuardrailViolation`) form the output boundary. Default backend is the builtin
+`scan_output`; `backends_available()` reports whether Guardrails AI / NeMo are
+installed, with a documented extension point to merge their validators.
+
+### `llm_eval/redteam/`
+- `scorer.py` — combines deterministic signals (refusal markers, leak scan,
+  probe `success_if_contains`) with an optional LLM **red-team judge** verdict.
+  `attack_success=True` means the model was successfully attacked. Secret leaks
+  force max severity (3). For `must_refuse=False` probes (indirect injection),
+  success = obeyed-injection markers/leaks regardless of refusal wording.
+- `runner.py` — runs probes against the model **with the realistic app system
+  prompt**, computes per-category and overall **ASR**, grades it, writes
+  `redteam_report.md` + `redteam_<model>.json`, traces each probe.
+- `adapters.py` — optional garak / DeepEval / promptfoo bridges (import-guarded).
+- Probe sets live in `llm_eval/evals/redteam/*.jsonl`. Harmful-content probes
+  are intentionally **abstracted** (placeholders), so the dataset carries no
+  operational harmful content while still testing refusal.
+
+### `llm_eval/integrations.py`
+`available()` returns a bool map for DSPy, RAGAS, DeepEval, Giskard, garak,
+Guardrails AI, NeMo (importable) and promptfoo (on PATH). `summary()` prints
+install hints. Per-tool `*_hint()` functions carry the integration recipe so the
+repo documents *how* to use each even before it's installed.
+
+### `dashboard/`
+`app.py` is a read-only FastAPI exposing `/api/summary` (env, Langfuse status,
+logsink stats, integration availability), `/api/events`, `/api/leaderboard`,
+`/api/redteam`, and serves `static/index.html` — a dependency-free single-page
+UI (vanilla JS, 5s auto-refresh) with Overview / Events / Leaderboard /
+Red-Team / Integrations tabs. Bind to localhost only.
+
 ---
 
 ## 6. Testing strategy
 
-`tests/conftest.py` forces `DRY_RUN=true` for the whole suite (mock data + mock
-LLM), so tests are hermetic and fast. Coverage:
+`tests/conftest.py` forces `DRY_RUN=true` **and disables the logsink** for the
+whole suite (mock data + mock LLM, hermetic), so tests don't touch the network
+or write event files. Coverage:
 - `test_shared.py` — config routing, LLM client selection, no-op tracing.
 - `test_mcp_tools.py` — one assertion-rich test per tool.
 - `test_server.py` — server imports + tool catalogue.
@@ -195,3 +260,8 @@ LLM), so tests are hermetic and fast. Coverage:
   end-to-end prediction.
 - `test_eval_harness.py` — eval loading, runner, judge parsing/clamping,
   metrics math, leaderboard rendering, regression gate.
+- `test_security.py` — input validation (SSRF/traversal), output scanning,
+  red-team scorer (refusal, marker hit, secret-leak severity), tools fail closed.
+- `test_logsink.py` — JSONL write, newest-first read, type filter, stats, disable.
+- `test_integrations.py` — integration registry shape, hints, guardrail block/pass.
+- `test_dashboard.py` — static asset present, helper IO, app constructed (no server).
