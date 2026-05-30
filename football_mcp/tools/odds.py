@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from shared import football_data
+from shared.security import validate_fixture_id
 
 
 def implied_probabilities(home: float, draw: float, away: float) -> dict:
@@ -13,6 +14,7 @@ def implied_probabilities(home: float, draw: float, away: float) -> dict:
 
 
 def get_odds(fixture_id: int) -> dict:
+    fixture_id = validate_fixture_id(fixture_id)  # blocks SSRF/URL payloads
     data = football_data.get_odds(fixture_id)
     books = data.get("bookmakers")
     if books:
@@ -23,6 +25,7 @@ def get_odds(fixture_id: int) -> dict:
 
 def get_odds_movement(fixture_id: int, threshold_pct: float = 5.0) -> dict:
     """Compare current vs opening odds and flag moves over ``threshold_pct``."""
+    fixture_id = validate_fixture_id(fixture_id)
     data = football_data.get_odds(fixture_id)
     books = data.get("bookmakers")
     opening = data.get("opening")
