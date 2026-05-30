@@ -1,4 +1,4 @@
-.PHONY: help install dev test lint typecheck check mcp-list mcp-dry predict train eval-dry stack-up stack-down tf-init tf-plan
+.PHONY: help install dev test lint typecheck check mcp-list mcp-dry predict train eval-dry redteam-dry dashboard doctor integrations stack-up stack-down tf-init tf-plan
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -35,7 +35,19 @@ train:  ## Train the XGBoost model (synthetic data if none present)
 eval-dry:  ## Run the eval pipeline against the mock model
 	DRY_RUN=true python -m llm_eval.src.pipeline --models mock-a,mock-b --dry-run
 
-stack-up:  ## Start the local Langfuse + API stack
+redteam-dry:  ## Run the security red-team suite against the mock model
+	DRY_RUN=true python -m llm_eval.redteam.runner --model mock --dry-run
+
+dashboard:  ## Launch the local observability dashboard (http://localhost:8050)
+	uvicorn dashboard.app:app --host 127.0.0.1 --port 8050 --reload
+
+doctor:  ## Print environment / readiness gap analysis
+	./scripts/doctor.sh
+
+integrations:  ## Show which optional OSS integrations are installed
+	python -c "from llm_eval.integrations import summary; print(summary())"
+
+stack-up:  ## Start the local Langfuse + API + dashboard stack
 	cd infra/local && cp -n .env.example .env || true && docker compose up -d
 
 stack-down:  ## Stop the local stack

@@ -21,6 +21,10 @@ venv/
 .cache/
 *.log
 
+# On-device observability log store (raw event JSONL)
+var/*
+!var/.gitkeep
+
 # Data & models (don't commit large/raw files)
 match_predictor/data/raw/*
 match_predictor/data/processed/*

@@ -127,6 +127,26 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
+    volumes:
+      - ../../var:/app/var   # share the on-device log store with the dashboard
+
+  # --------------------------------------------------------------------- #
+  # Local observability dashboard (reads the logsink + eval/redteam results).
+  # --------------------------------------------------------------------- #
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    restart: unless-stopped
+    command: ["uvicorn", "dashboard.app:app", "--host", "0.0.0.0", "--port", "8050"]
+    environment:
+      DEPLOY_ENV: local
+      LANGFUSE_HOST: http://langfuse-web:3000
+    volumes:
+      - ../../var:/app/var
+      - ../../llm_eval/results:/app/llm_eval/results
+    ports:
+      - "8050:8050"
 
   # Uncomment to run Ollama inside compose instead of on the host.
   # ollama:

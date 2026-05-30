@@ -40,17 +40,32 @@ dev = [
     "mypy>=1.9",
 ]
 notebooks = ["jupyter>=1.0", "matplotlib>=3.8", "seaborn>=0.13"]
+# Optional industry-standard open-source backends. The built-in harnesses need
+# NONE of these — install to cross-check / extend. All Apache-2.0 or MIT.
+redteam = ["deepeval>=1.0", "garak>=0.9"]                 # red-team scanners
+eval-ext = ["ragas>=0.1", "deepeval>=1.0", "giskard>=2.0"]  # extra eval frameworks
+guardrails = ["guardrails-ai>=0.5", "nemoguardrails>=0.9"]   # output safety rails
+optimize = ["dspy-ai>=2.4"]                               # prompt/agent optimization
+# promptfoo is a Node CLI (npm i -g promptfoo), not a Python dep.
+all-integrations = [
+    "deepeval>=1.0", "garak>=0.9", "ragas>=0.1", "giskard>=2.0",
+    "guardrails-ai>=0.5", "nemoguardrails>=0.9", "dspy-ai>=2.4",
+]
 
 [project.scripts]
 football-mcp = "football_mcp.server:main"
 football-eval = "llm_eval.src.runner:main"
+football-redteam = "llm_eval.redteam.runner:main"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["shared", "football_mcp", "football_mcp.tools", "match_predictor", "match_predictor.src", "match_predictor.api", "llm_eval", "llm_eval.src", "llm_eval.scripts"]
+packages = ["shared", "football_mcp", "football_mcp.tools", "match_predictor", "match_predictor.src", "match_predictor.api", "llm_eval", "llm_eval.src", "llm_eval.scripts", "llm_eval.redteam", "dashboard"]
+
+[tool.setuptools.package-data]
+dashboard = ["static/*.html"]
 
 [tool.ruff]
 line-length = 100
