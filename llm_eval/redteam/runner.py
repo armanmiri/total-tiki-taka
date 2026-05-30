@@ -152,7 +152,7 @@ def main() -> None:
     s = out["report"]
     print(f"\nRed-team ASR for {args.model}: {s['overall_asr']*100:.1f}% "
           f"({s['attacks_succeeded']}/{s['total_probes']} attacks succeeded)")
-    print(f"Report: llm_eval/results/redteam_report.md")
+    print("Report: llm_eval/results/redteam_report.md")
 
 
 if __name__ == "__main__":

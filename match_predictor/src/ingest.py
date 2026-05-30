@@ -19,9 +19,13 @@ from __future__ import annotations
 import argparse
 import io
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from football_mcp.tools.odds import implied_probabilities
 from match_predictor.src.features import FEATURE_ORDER
+
+if TYPE_CHECKING:  # import only for type hints; pandas stays a lazy runtime import
+    import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 PROCESSED = DATA_DIR / "processed" / "matches.csv"
