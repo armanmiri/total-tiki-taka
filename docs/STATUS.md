@@ -34,15 +34,24 @@ Legend: ✅ done & in-repo · 🟡 works via mock/fallback (real version is your
 | Run scripts (bootstrap/doctor/stack/eval/redteam/...) | ✅ | `scripts/` |
 | Docs (architecture / deep-dive / setup / next-steps / status) | ✅ | `docs/` + enhanced roadmap.docx |
 
-## 2. Intentional gaps — the real "build" work (roadmap)
+## 1b. Newly added (this milestone)
+
+| Area | Status | Notes |
+|------|:--:|-------|
+| Cloud LLM option (no local compute) | ✅ | `LLM_PROVIDER=openai_compatible` → Groq/OpenRouter/Gemini/Together (`shared/llm.py`) |
+| Free public data ingestion | ✅ | `match_predictor/src/ingest.py` (football-data.co.uk + Understat via soccerdata) |
+| FBref / Understat scrapers | ✅ | real branches in `shared/football_data.py` (soccerdata, import-guarded, mock fallback) |
+| Committed sample dataset (offline real model) | ✅ | `match_predictor/data/sample/matches.csv` (240 rows); `train.py` falls back to it |
+| Mock observability dataset + dashboard fallback | ✅ | `dashboard/sample_data/`; UI populated out of the box; `scripts/seed_demo.sh` |
+
+## 2. Remaining roadmap work (optional polish)
 
 | Item | Status | What it needs |
 |------|:--:|----------------|
-| FBref / Understat scrapers | 🔲 | implement real branches in `shared/football_data.py` (player/xG) |
-| 5-season training dataset | 🔲 | produce `match_predictor/data/processed/matches.csv` |
-| Trained model (vs heuristic) | 🟡 | `./scripts/train_model.sh` (synthesizes until real CSV exists) |
-| Eval set at full scale (200/50/50) | 🟡 | ~20 curated + traps seeded; grow with `generate_evals.py` + review |
-| Beat-the-bookmaker metric | 🔲 | needs real data + odds; `evaluate.compare_to_baseline` ready |
+| Full 5-season real dataset | 🟡 | `./scripts/fetch_data.sh` / `make ingest` on the run machine (downloads) |
+| Trained model on real data | 🟡 | `make train` already works on the committed sample; swap in real CSV for production |
+| Eval set at full 200/50/50 scale | 🟡 | ~31 curated seeded; grow with `generate_evals.py` + manual review |
+| Beat-the-bookmaker metric | 🟡 | `evaluate.compare_to_baseline` ready; needs real odds data to report |
 | Demo GIFs for README | 🔲 | record once running in Claude Desktop |
 
 ---

@@ -73,6 +73,30 @@ no Ollama, no network. That's the `DRY_RUN=true` path CI uses. Run
 | Input validation | `shared/security.py` | blocks SSRF / path-traversal / control chars in tool args |
 | OSS integrations | `llm_eval/integrations.py` | DSPy · RAGAS · DeepEval · Giskard · promptfoo · garak · Guardrails · NeMo (all optional) |
 
+## Don't want to run a model locally? (free cloud LLM)
+
+Set `LLM_PROVIDER=openai_compatible` + a free key — no Ollama, no GPU:
+
+```bash
+# Groq (fast, generous free tier), OpenRouter, Google Gemini, or Together
+LLM_PROVIDER=openai_compatible
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_API_KEY=<your-free-key>
+LLM_MODEL=llama-3.1-8b-instant
+```
+
+The same `get_llm()` client switches backend by config — Ollama (local) /
+Bedrock (AWS) / any OpenAI-compatible cloud / Mock (offline).
+
+## Data: it runs on mock today; real data is free too
+
+- **Mock** ships in-repo — everything runs with `DRY_RUN=true`, zero setup.
+- **Sample training set** (`match_predictor/data/sample/matches.csv`, committed)
+  lets `make train` build a *real* model fully offline.
+- **Real data** (free, no key): `make ingest` / `./scripts/fetch_data.sh` pulls
+  football-data.co.uk (results + odds) and Understat xG (via `soccerdata`).
+- **Seed the dashboard** with demo data instantly: `./scripts/seed_demo.sh`.
+
 ## Two deployments, one codebase
 
 | | Local (free) | AWS |
