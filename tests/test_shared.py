@@ -1,7 +1,12 @@
 """Tests for the shared layer: config, LLM client routing, observability no-op."""
 
 from shared.config import Settings
-from shared.llm import MockClient, OllamaClient, get_llm
+from shared.llm import (
+    MockClient,
+    OllamaClient,
+    OpenAICompatibleClient,
+    get_llm,
+)
 
 
 def test_settings_defaults_to_local():
@@ -41,6 +46,25 @@ def test_ollama_client_constructs_without_network():
     c = OllamaClient(host="http://example:11434", model="llama3.1:8b")
     assert c.model == "llama3.1:8b"
     assert c.host == "http://example:11434"
+
+
+def test_provider_override_selects_openai_compatible(monkeypatch):
+    # With dry_run off and LLM_PROVIDER=openai_compatible, get_llm returns the
+    # cloud client (the 'no local' free option) — constructed without network.
+    from shared.config import settings
+    monkeypatch.setattr(settings, "dry_run", False, raising=False)
+    monkeypatch.setattr(settings, "llm_provider", "openai_compatible", raising=False)
+    client = get_llm(model="llama-3.1-8b-instant")
+    assert isinstance(client, OpenAICompatibleClient)
+    assert client.model == "llama-3.1-8b-instant"
+
+
+def test_provider_defaults_to_ollama_when_local(monkeypatch):
+    from shared.config import settings
+    monkeypatch.setattr(settings, "dry_run", False, raising=False)
+    monkeypatch.setattr(settings, "llm_provider", None, raising=False)
+    monkeypatch.setattr(settings, "deploy_env", "local", raising=False)
+    assert isinstance(get_llm(), OllamaClient)
 
 
 def test_observability_trace_is_noop_when_disabled():

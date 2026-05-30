@@ -108,6 +108,46 @@ class BedrockClient:
         return LLMResult(text=text, model=self.model, raw=data)
 
 
+class OpenAICompatibleClient:
+    """Client for any OpenAI-compatible chat API — the 'no local' free option.
+
+    Works with the free cloud providers (all OpenAI-compatible):
+        * Groq        base_url=https://api.groq.com/openai/v1
+        * OpenRouter  base_url=https://openrouter.ai/api/v1
+        * Google AI   base_url=https://generativelanguage.googleapis.com/v1beta/openai
+        * Together    base_url=https://api.together.xyz/v1
+
+    Set LLM_PROVIDER=openai_compatible, LLM_BASE_URL, LLM_API_KEY, LLM_MODEL.
+    Uses httpx only — no provider SDK required.
+    """
+
+    def __init__(self, base_url: str | None = None, api_key: str | None = None,
+                 model: str | None = None):
+        self.base_url = (base_url or settings.llm_base_url).rstrip("/")
+        self.api_key = api_key or settings.llm_api_key
+        self.model = model or settings.llm_model
+
+    def generate(self, prompt, *, system=None, temperature=0.2,
+                 max_tokens=512, trace=None) -> LLMResult:
+        messages = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": prompt})
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        payload = {"model": self.model, "messages": messages,
+                   "temperature": temperature, "max_tokens": max_tokens}
+        resp = httpx.post(f"{self.base_url}/chat/completions",
+                          json=payload, headers=headers, timeout=120)
+        resp.raise_for_status()
+        data = resp.json()
+        text = data["choices"][0]["message"]["content"].strip()
+        _record(trace, name="openai_compatible.generate", model=self.model,
+                prompt=prompt, system=system, output=text)
+        return LLMResult(text=text, model=self.model, raw=data)
+
+
 class MockClient:
     """Deterministic offline client for --dry-run and CI (no network)."""
 
@@ -122,15 +162,32 @@ class MockClient:
         return LLMResult(text=text, model=self.model)
 
 
-def get_llm(model: str | None = None, *, mock: bool | None = None) -> LLMClient:
-    """Return the right client for the current deployment.
+def _resolve_provider() -> str:
+    """Pick the backend. Explicit LLM_PROVIDER wins; else infer from DEPLOY_ENV
+    (aws -> bedrock, local -> ollama)."""
+    if settings.llm_provider:
+        return settings.llm_provider
+    return "bedrock" if settings.is_aws else "ollama"
 
-    ``model`` overrides the default for this client (used by the eval harness
-    to instantiate one client per model under test). ``mock=True`` forces the
-    offline client; if unset, falls back to ``settings.dry_run``.
+
+def get_llm(model: str | None = None, *, mock: bool | None = None) -> LLMClient:
+    """Return the right client for the current configuration.
+
+    ``model`` overrides the default for this client (used by the eval/red-team
+    harnesses to instantiate one client per model under test). ``mock=True``
+    forces the offline client; if unset, falls back to ``settings.dry_run``.
+
+    Provider precedence: mock/dry-run -> LLM_PROVIDER -> DEPLOY_ENV default.
+    So you can run with NO local compute by setting
+    ``LLM_PROVIDER=openai_compatible`` + a free Groq/OpenRouter/Gemini key.
     """
     if mock or (mock is None and settings.dry_run):
         return MockClient(model or "mock")
-    if settings.is_aws:
+    provider = _resolve_provider()
+    if provider == "mock":
+        return MockClient(model or "mock")
+    if provider == "bedrock":
         return BedrockClient(model_id=model)
+    if provider == "openai_compatible":
+        return OpenAICompatibleClient(model=model)
     return OllamaClient(model=model)

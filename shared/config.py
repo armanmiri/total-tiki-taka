@@ -25,9 +25,21 @@ class Settings(BaseSettings):
     # ----- deployment switch --------------------------------------------------
     deploy_env: Literal["local", "aws"] = Field(default="local", alias="DEPLOY_ENV")
 
+    # ----- LLM provider override ---------------------------------------------
+    # None -> infer from DEPLOY_ENV (local=ollama, aws=bedrock). Set explicitly
+    # to "openai_compatible" to use a FREE cloud API (Groq/OpenRouter/Gemini)
+    # and run NO local model.
+    llm_provider: Literal["ollama", "bedrock", "openai_compatible", "mock"] | None = Field(
+        default=None, alias="LLM_PROVIDER")
+
     # ----- LLM: local (Ollama) ------------------------------------------------
     ollama_host: str = Field(default="http://localhost:11434", alias="OLLAMA_HOST")
     ollama_model: str = Field(default="llama3.1:8b", alias="OLLAMA_MODEL")
+
+    # ----- LLM: openai-compatible cloud (Groq / OpenRouter / Gemini / Together)
+    llm_base_url: str = Field(default="https://api.groq.com/openai/v1", alias="LLM_BASE_URL")
+    llm_api_key: str | None = Field(default=None, alias="LLM_API_KEY")
+    llm_model: str = Field(default="llama-3.1-8b-instant", alias="LLM_MODEL")
 
     # ----- LLM: aws (Bedrock) -------------------------------------------------
     aws_region: str = Field(default="us-west-2", alias="AWS_REGION")
