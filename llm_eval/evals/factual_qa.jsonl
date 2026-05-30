@@ -6,3 +6,11 @@
 {"id": "fq_006", "category": "factual_qa", "question": "In decimal odds, what implied probability does a price of 2.00 represent (before the bookmaker margin)?", "expected": "50%", "source": "general"}
 {"id": "fq_007", "category": "factual_qa", "question": "What is the home stadium of Liverpool FC?", "expected": "Anfield", "source": "general"}
 {"id": "fq_008", "category": "factual_qa", "question": "How many teams compete in the Premier League in a standard season?", "expected": "20", "source": "general"}
+{"id": "fq_009", "category": "factual_qa", "question": "What colour are Chelsea FC's traditional home shirts?", "expected": "blue", "source": "general"}
+{"id": "fq_010", "category": "factual_qa", "question": "How many players from each team are on the pitch at kickoff in a football match?", "expected": "11", "source": "general"}
+{"id": "fq_011", "category": "factual_qa", "question": "What is the term for scoring three goals in a single match?", "expected": "hat-trick", "source": "general"}
+{"id": "fq_012", "category": "factual_qa", "question": "Which competition is also known as the UCL?", "expected": "UEFA Champions League", "source": "general"}
+{"id": "fq_013", "category": "factual_qa", "question": "What does 'xA' measure in football analytics?", "expected": "expected assists", "source": "general"}
+{"id": "fq_014", "category": "factual_qa", "question": "In a decimal-odds market, does a lower number imply a higher or lower probability?", "expected": "higher probability", "source": "general"}
+{"id": "fq_015", "category": "factual_qa", "question": "What is the name of Manchester City's home stadium?", "expected": "Etihad Stadium", "source": "general"}
+{"id": "fq_016", "category": "factual_qa", "question": "How many points is a draw worth in the Premier League?", "expected": "1", "source": "general"}
