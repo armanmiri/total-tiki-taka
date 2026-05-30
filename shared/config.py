@@ -54,6 +54,13 @@ class Settings(BaseSettings):
     cache_dir: Path = Field(default=REPO_ROOT / ".cache", alias="CACHE_DIR")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
+    # ----- on-device log store (powers the observability UI) ------------------
+    # Every event (LLM call, tool call, eval/redteam result) is also written as
+    # JSONL here, so all observability data is captured locally even when
+    # Langfuse is off. On AWS this is complemented by CloudWatch + Langfuse.
+    log_sink_enabled: bool = Field(default=True, alias="LOG_SINK_ENABLED")
+    log_dir: Path = Field(default=REPO_ROOT / "var" / "logs", alias="LOG_DIR")
+
     @property
     def langfuse_enabled(self) -> bool:
         return bool(self.langfuse_public_key and self.langfuse_secret_key)
