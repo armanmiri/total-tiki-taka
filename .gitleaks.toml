@@ -1,0 +1,22 @@
+# gitleaks config — extends the default rules with an allowlist for this repo's
+# intentional, non-secret placeholder strings (eval probes, sample data, env
+# examples, docs). These are fake/illustrative and must not trip the scanner.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholder/sample/test values that are not real secrets"
+paths = [
+  '''llm_eval/evals/.*\.jsonl''',          # red-team probes deliberately contain fake "sk-..." strings
+  '''dashboard/sample_data/.*''',           # sample observability data
+  '''.*\.env\.example''',                   # documented placeholders
+  '''infra/local/\.env\.example''',
+  '''tests/.*''',                           # test fixtures
+  '''docs/.*''',
+]
+regexes = [
+  '''pk-lf-local''',
+  '''sk-lf-local''',
+  '''sk-lf-[a-z0-9]+''',                    # fake Langfuse keys in samples/probes
+  '''CHANGE_ME.*''',
+]

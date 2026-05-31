@@ -1,0 +1,38 @@
+name: Nightly eval + red-team
+
+# Runs the eval + security red-team harnesses offline (DRY_RUN: mock model,
+# no secrets) and publishes the leaderboard + ASR report as artifacts. This is
+# the automated, trackable "is the harness still healthy?" heartbeat.
+on:
+  schedule:
+    - cron: "0 6 * * *"   # daily 06:00 UTC
+  workflow_dispatch:       # run on demand from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Functional eval (mock models)
+        run: python -m llm_eval.src.pipeline --models mock-a,mock-b --dry-run
+      - name: Security red-team (mock model)
+        run: python -m llm_eval.redteam.runner --model mock --dry-run
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-reports
+          path: |
+            llm_eval/results/leaderboard.md
+            llm_eval/results/redteam_report.md
+            llm_eval/results/*.json
+          if-no-files-found: warn

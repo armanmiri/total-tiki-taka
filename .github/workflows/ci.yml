@@ -5,26 +5,68 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
+  # ── Python: lint + tests + coverage, across versions ────────────────────
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
     env:
-      DRY_RUN: "true"   # offline: mock data + mock LLM, no secrets needed
+      DRY_RUN: "true"   # offline: mock data + mock LLM, no secrets
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
+          cache: pip
       - name: Install
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Lint
+      - name: Lint (ruff)
         run: ruff check .
-      - name: Test
-        run: pytest -q
+      - name: Test + coverage
+        run: |
+          pytest -q \
+            --cov=shared --cov=football_mcp --cov=match_predictor \
+            --cov=llm_eval --cov=dashboard \
+            --cov-report=term-missing --cov-report=xml \
+            --cov-fail-under=30
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.python-version }}
+          path: coverage.xml
+          if-no-files-found: ignore
 
-  terraform-validate:
+  # ── Front-end: syntax-check the JSX/JS bundle (no build step shipped) ────
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: esbuild syntax check (JSX + JS)
+        run: |
+          npx --yes esbuild@0.24.0 \
+            dashboard/static/obs/*.jsx dashboard/static/obs/*.js \
+            dashboard/static/chat/*.jsx dashboard/static/chat/*.js \
+            dashboard/static/tweaks-panel.jsx \
+            --outdir=/tmp/uicheck --log-level=warning
+
+  # ── Infra: terraform validate (blocking) + fmt (advisory) ───────────────
+  terraform:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +76,41 @@ jobs:
         run: |
           terraform init -backend=false
           terraform validate
+      - name: Format check (advisory)
+        continue-on-error: true
+        working-directory: infra/aws
+        run: terraform fmt -check -recursive
+
+  # ── Container: ensure the production image builds (advisory) ────────────
+  docker:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f infra/docker/Dockerfile -t total-tiki-taka:ci .
+
+  # ── Security: SAST + dependency CVEs + secret scan (advisory) ───────────
+  security:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Bandit (SAST)
+        run: |
+          pip install bandit
+          bandit -r shared football_mcp match_predictor llm_eval dashboard -ll || true
+      - name: pip-audit (dependency CVEs)
+        run: |
+          pip install pip-audit
+          pip-audit || true
+      - name: gitleaks (secret scan)
+        continue-on-error: true
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,39 @@
+name: Deploy dashboard to GitHub Pages
+
+# Publishes the static UI (dashboard/static) as a public demo. The UI's
+# obs-live.js falls back to bundled mock data when there's no /api backend, so
+# the Pages site renders a fully-populated dashboard + chat for anyone to view.
+#
+# One-time enable: repo Settings → Pages → Source = "GitHub Actions", then add a
+# repo variable ENABLE_PAGES=true (Settings → Secrets and variables → Actions →
+# Variables). Until then this workflow no-ops (stays green).
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard/static/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: vars.ENABLE_PAGES == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard/static
+      - id: deployment
+        uses: actions/deploy-pages@v4
