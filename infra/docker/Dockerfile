@@ -23,6 +23,7 @@ COPY shared ./shared
 COPY football_mcp ./football_mcp
 COPY match_predictor ./match_predictor
 COPY llm_eval ./llm_eval
+COPY dashboard ./dashboard
 RUN pip install ".[aws]"
 
 # Default: the prediction API. Override `command:` for other services.

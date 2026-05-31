@@ -98,16 +98,17 @@ red-team ─▶ probes (injection·jailbreak·PII·tool-abuse) ─▶ scorer (re
 
 ---
 
-## Screenshots
+## Football AI Chat — the product
 
-> The observability dashboard + football chat, wired to the platform's on-device
-> log store and eval/red-team results. (Rendered with mock data; see "Live demo".)
+Ask about a match, player, odds or prediction. The assistant routes each question
+through an **MCP tool**, renders the result as a rich card, and shows the tool
+call inline for full transparency.
 
-![Observability — Overview](docs/assets/obs-1.png)
+![Football AI Chat — match prediction](docs/assets/01-chat-pred.png)
 
-| Eval leaderboard | Red-team (ASR) | Football chat |
-|---|---|---|
-| ![Eval leaderboard](docs/assets/01-obs-eval.png) | ![Red-team](docs/assets/01-obs-rt.png) | ![Chat prediction](docs/assets/01-chat-pred.png) |
+| Empty state — starter prompts | Another prediction |
+|---|---|
+| ![Chat — empty state](docs/assets/chat-empty.png) | ![Chat — prediction](docs/assets/02-chat-pred.png) |
 
 ---
 
@@ -213,6 +214,20 @@ npm i -g promptfoo                  # declarative eval/red-team in CI
 make integrations                   # show what's installed
 GARAK=1 ./scripts/run_redteam.sh llama3.1:8b   # also run NVIDIA garak
 ```
+
+## Observability dashboard
+
+The operator surface: a live event stream, eval leaderboard, red-team ASR, latency
+KPIs and per-trace drill-down — reading the on-device JSONL log store the platform
+writes for every call (works with Langfuse off).
+
+![Observability — Overview](docs/assets/obs-1.png)
+
+| Eval leaderboard | Red-team — Attack Success Rate |
+|---|---|
+| ![Eval leaderboard](docs/assets/01-obs-eval.png) | ![Red-team ASR](docs/assets/01-obs-rt.png) |
+
+---
 
 ## Continuous integration & automation (GitHub Actions)
 
