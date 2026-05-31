@@ -37,3 +37,20 @@ def test_sample_events_parse_and_reverse():
     # newest-first ordering (descending timestamps)
     ts = [e.get("ts", 0) for e in ev]
     assert ts == sorted(ts, reverse=True)
+
+
+def test_wired_ui_bundle_present():
+    # The Bally-design React UI + live-data wiring are in place.
+    for rel in ["index.html", "chat.html", "home.html", "tokens.css",
+                "obs/obs-app.jsx", "obs/obs-live.js", "obs/obs-views.jsx",
+                "obs/obs-data.js", "chat/chat-app.jsx"]:
+        assert (dash.STATIC / rel).exists(), f"missing UI asset: {rel}"
+
+
+def test_obs_live_wires_relative_api():
+    # The wiring layer must call the relative /api/* endpoints (works in every
+    # deployment) and define the boot hook the app awaits before render.
+    src = (dash.STATIC / "obs" / "obs-live.js").read_text()
+    for token in ["/api/summary", "/api/leaderboard", "/api/redteam",
+                  "/api/events", "OBS_BOOT"]:
+        assert token in src

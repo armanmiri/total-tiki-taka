@@ -14,6 +14,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from shared import logsink
 from shared.config import REPO_ROOT, settings
@@ -41,8 +42,21 @@ def _read_json(path: Path):
 
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
-    html = (STATIC / "index.html").read_text()
-    return html
+    """The Observability Dashboard (operator surface)."""
+    return (STATIC / "index.html").read_text()
+
+
+@app.get("/chat", response_class=HTMLResponse)
+def chat() -> str:
+    """The Football AI Chat (end-user surface; mock router until the chat
+    backend lands — see design_handoff README)."""
+    return (STATIC / "chat.html").read_text()
+
+
+@app.get("/home", response_class=HTMLResponse)
+def home() -> str:
+    """Landing / hub page linking both surfaces."""
+    return (STATIC / "home.html").read_text()
 
 
 def _sample_events() -> list[dict]:
@@ -113,3 +127,9 @@ def redteam() -> JSONResponse:
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "deploy_env": settings.deploy_env}
+
+
+# Serve the static UI assets (JS/CSS/fonts). Mounted LAST so the API routes and
+# page routes above take precedence. Relative /api/* URLs in the UI mean this
+# works unchanged in every deployment (local docker + AWS Fargate).
+app.mount("/", StaticFiles(directory=str(STATIC), html=True), name="ui")

@@ -26,6 +26,7 @@ Legend: ✅ done & in-repo · 🟡 works via mock/fallback (real version is your
 | OSS integration registry (DSPy, RAGAS, DeepEval, Giskard, promptfoo, garak, Guardrails, NeMo) | ✅ | `llm_eval/integrations.py` + extras; import-guarded |
 | On-device log store (all events → JSONL) | ✅ | `shared/logsink.py`; powers the UI even with Langfuse off |
 | Local observability UI (dashboard) | ✅ | `dashboard/` FastAPI + static; `:8050`; reads logsink + results |
+| Bally-design React UI (obs + chat + landing) | ✅ | high-fidelity UI in `dashboard/static/`; wired to live `/api/*` via `obs/obs-live.js` (mock fallback offline); served at `/`, `/chat`, `/home` |
 | Agent handoff guides (other Claude account) | ✅ | `CLAUDE.md`, `ONBOARDING.md` |
 | Local deployment (docker-compose: Langfuse + datastores + API) | ✅ | `infra/local/` |
 | AWS deployment (Terraform ECS Fargate + ALB + Bedrock + Langfuse) | ✅ | `infra/aws/` — ready, **not applied** |

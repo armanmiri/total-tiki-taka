@@ -67,7 +67,7 @@ no Ollama, no network. That's the `DRY_RUN=true` path CI uses. Run
 | Swappable LLM client | `shared/llm.py` | Ollama (local) · Bedrock (AWS) · Mock (offline) — one interface |
 | Deep tracing | `shared/observability.py` + Langfuse | self-hosted; no-op when keys absent |
 | On-device log store | `shared/logsink.py` | every event → JSONL in `var/logs/`; survives Langfuse being off |
-| Observability UI | `dashboard/` | FastAPI + static page over logsink + eval/red-team results |
+| Observability UI | `dashboard/` | High-fidelity Bally-design React UI (observability + football chat), served by FastAPI, wired to live `/api/*` (mock fallback offline). Routes: `/`, `/chat`, `/home` |
 | Security red-team | `llm_eval/redteam/` | injection · jailbreak · secret/PII leak · harmful-refusal · tool abuse → **ASR report** |
 | Output guardrails | `shared/guardrails.py` | secret / system-prompt leak scanner; Guardrails AI / NeMo pluggable |
 | Input validation | `shared/security.py` | blocks SSRF / path-traversal / control chars in tool args |
