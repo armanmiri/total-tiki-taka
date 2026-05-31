@@ -10,9 +10,24 @@ Runs **100% locally and free** on Apple Silicon (Ollama), and ships a
 **ready-to-deploy AWS stack** (ECS Fargate + Bedrock). Switch between them with a
 single env var.
 
-[![CI](https://github.com/armanmiri/total-tiki-taka/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
-![python](https://img.shields.io/badge/python-3.11+-blue)
+[![CI](https://github.com/armanmiri/total-tiki-taka/actions/workflows/ci.yml/badge.svg)](https://github.com/armanmiri/total-tiki-taka/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/armanmiri/total-tiki-taka/actions/workflows/codeql.yml/badge.svg)](https://github.com/armanmiri/total-tiki-taka/actions/workflows/codeql.yml)
+[![Nightly eval + red-team](https://github.com/armanmiri/total-tiki-taka/actions/workflows/nightly.yml/badge.svg)](https://github.com/armanmiri/total-tiki-taka/actions/workflows/nightly.yml)
+![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
+
+---
+
+## Screenshots
+
+> The observability dashboard + football chat, wired to the platform's on-device
+> log store and eval/red-team results. (Rendered with mock data; see "Live demo".)
+
+![Observability — Overview](docs/assets/obs-1.png)
+
+| Eval leaderboard | Red-team (ASR) | Football chat |
+|---|---|---|
+| ![Eval leaderboard](docs/assets/01-obs-eval.png) | ![Red-team](docs/assets/01-obs-rt.png) | ![Chat prediction](docs/assets/01-chat-pred.png) |
 
 ---
 
@@ -118,6 +133,23 @@ npm i -g promptfoo                  # declarative eval/red-team in CI
 make integrations                   # show what's installed
 GARAK=1 ./scripts/run_redteam.sh llama3.1:8b   # also run NVIDIA garak
 ```
+
+## Continuous integration & automation (GitHub Actions)
+
+Everything is automated and tracked in the Actions tab:
+
+| Workflow | What it does |
+|----------|--------------|
+| **CI** (`ci.yml`) | ruff + pytest **across Python 3.11 & 3.12** with a coverage gate; **esbuild** syntax-checks the JSX/JS UI; terraform `validate` + `fmt`; Docker image build; **bandit** SAST + **pip-audit** CVEs + **gitleaks** secret scan |
+| **CodeQL** (`codeql.yml`) | semantic security analysis for Python + JavaScript (weekly + on PR) |
+| **Nightly** (`nightly.yml`) | runs the eval + red-team harnesses offline and publishes the leaderboard + ASR report as artifacts |
+| **Pages** (`pages.yml`) | one-click publish of the dashboard as a public demo (see below) |
+| **Dependabot** | weekly PRs for Python deps + Action versions |
+
+**Live demo:** the dashboard runs in-browser with bundled mock data (no backend
+needed), so it can be published to **GitHub Pages**. Enable it once: repo
+Settings → Pages → Source = "GitHub Actions", then add a repo **variable**
+`ENABLE_PAGES=true` — the `pages.yml` workflow then deploys on every push.
 
 ## Documentation
 
