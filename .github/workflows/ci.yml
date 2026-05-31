@@ -76,10 +76,11 @@ jobs:
         run: |
           terraform init -backend=false
           terraform validate
-      - name: Format check (advisory)
-        continue-on-error: true
+      - name: Format check (report-only)
         working-directory: infra/aws
-        run: terraform fmt -check -recursive
+        run: |
+          terraform fmt -check -recursive -diff \
+            || echo "::notice::terraform fmt suggests formatting changes (non-blocking)"
 
   # ── Container: ensure the production image builds (advisory) ────────────
   docker:
