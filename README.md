@@ -18,6 +18,86 @@ single env var.
 
 ---
 
+## Architecture
+
+```
+                       CLIENT / CONSUMER LAYER
+        Claude Desktop · any MCP client · REST · Dashboard UI
+                    │ MCP                        │ HTTP
+                    ▼                            ▼
+ ┌──────────────────────────────────────┐   ┌────────────────────────┐
+ │ PROJECT 1 · football-mcp (FastMCP)    │   │ Observability Dashboard │
+ │ 11 tools: fixtures · standings · odds │   │ React 18 + FastAPI      │
+ │ · xG · players · form · search ·      │   │ /api/* JSON · live feed │
+ │ predict_match ───────────────┐        │   └───────────┬─────────────┘
+ └──────────────────────────────│────────┘               │ reads logsink + results
+                                ▼                         │
+ ┌──────────────────────────────────────┐                │
+ │ PROJECT 2 · match-predictor           │                │
+ │ features → XGBoost (calibrated,       │                │
+ │ time-split) → LLM briefing → REST/MCP │                │
+ └──────────────────────────────────────┘                │
+ ┌──────────────────────────────────────┐                │
+ │ PROJECT 3 · llm-eval + red-team       │                │
+ │ LLM-as-a-judge · ASR security · gate  │                │
+ └──────────────────────────────────────┘                │
+                    │ every LLM + tool call               │
+                    ▼                                     ▼
+ ┌─────────────────────────────────────────────────────────────────────┐
+ │ SHARED SPINE  (shared/)                                              │
+ │ config · LLM client [ Ollama | Bedrock | OpenAI-compat | Mock ]      │
+ │ observability → Langfuse (self-hosted)  +  on-device JSONL logsink   │
+ │ TTL cache · security (SSRF/injection guards) · output guardrails     │
+ └─────────────────────────────────────────────────────────────────────┘
+          DEPLOY_ENV=local │                    │ DEPLOY_ENV=aws
+                           ▼                    ▼
+   ┌────────────────────────────┐   ┌────────────────────────────────┐
+   │ LOCAL (free, $0)            │   │ AWS                            │
+   │ docker-compose · Ollama GPU │   │ ECS Fargate · ALB · Bedrock    │
+   │ Langfuse+PG+ClickHouse+     │   │ RDS · ECR · IAM · CloudWatch · │
+   │ Redis+MinIO · dashboard     │   │ Secrets Manager                │
+   └────────────────────────────┘   └────────────────────────────────┘
+```
+
+<details>
+<summary><b>Per-project data flow</b></summary>
+
+**football-mcp (Project 1)**
+```
+client ──MCP──▶ FastMCP server ──▶ tool fn ──▶ shared.football_data ──▶ TTL cache / free API / mock
+                      └─ predict_match ──▶ match-predictor      (tool args pass through SSRF/injection guards)
+```
+
+**match-predictor (Project 2)**
+```
+data ─▶ features.py ─▶ XGBoost(multi:softprob, 3-class) + CalibratedClassifierCV(isotonic)
+                              └─ heuristic fallback (ELO+xG) if no model ┘
+predict ─▶ llm_briefing (Ollama/Bedrock/cloud) ─▶ { home/draw/away probs, confidence, briefing } ─▶ FastAPI + MCP
+```
+
+**llm-eval + red-team (Project 3)**
+```
+eval set ─▶ runner ─▶ model ─▶ judge (5 dims) ─▶ metrics ─▶ leaderboard.md ─▶ regression gate
+red-team ─▶ probes (injection·jailbreak·PII·tool-abuse) ─▶ scorer (refusal+leak+judge) ─▶ ASR report
+                                              every step traced → Langfuse + on-device logsink
+```
+</details>
+
+---
+
+## Tech stack
+
+**Language & ML** — Python 3.11/3.12 · XGBoost (3-class softmax) · scikit-learn (Platt/Isotonic **probability calibration**, time-based CV) · pandas · NumPy
+**LLM & protocol** — **Model Context Protocol (MCP)** via FastMCP · **Ollama** (local, Apple-Silicon GPU) · **Amazon Bedrock** · OpenAI-compatible cloud (**Groq / OpenRouter / Gemini**) · swappable client behind one interface
+**Observability & eval** — **Langfuse** (self-hosted tracing) · on-device **JSONL log store** · **LLM-as-a-judge** (5-dimension scoring) · regression gate · custom observability dashboard
+**Security / red-teaming** — adversarial **red-team harness** (prompt injection · jailbreak · PII/secret extraction · tool abuse) with **Attack Success Rate** · input validation (SSRF/path-traversal) · output **guardrails**
+**OSS integrations** — DSPy · RAGAS · DeepEval · Giskard · Guardrails AI · NeMo Guardrails · promptfoo · NVIDIA **garak**
+**API & frontend** — FastAPI · Uvicorn · React 18 · esbuild · vanilla SVG charts
+**Infra / IaC** — Docker · docker-compose · **Terraform** · **AWS ECS Fargate** · ALB · RDS · ECR · IAM · CloudWatch · Secrets Manager
+**CI/CD & quality** — **GitHub Actions** (multi-version matrix) · **CodeQL** · Dependabot · ruff · pytest + coverage · **bandit** · **pip-audit** · **gitleaks** · nightly eval/red-team automation · GitHub Pages demo
+
+---
+
 ## Screenshots
 
 > The observability dashboard + football chat, wired to the platform's on-device
