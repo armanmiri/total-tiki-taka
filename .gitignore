@@ -25,6 +25,12 @@ venv/
 var/*
 !var/.gitkeep
 
+# Proprietary brand fonts — licensed, never committed (see dashboard/static/fonts/README.md)
+dashboard/static/fonts/*.ttf
+dashboard/static/fonts/*.otf
+dashboard/static/fonts/*.woff
+dashboard/static/fonts/*.woff2
+
 # Data & models (don't commit large/raw files)
 match_predictor/data/raw/*
 match_predictor/data/processed/*

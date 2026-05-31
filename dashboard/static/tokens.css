@@ -1,0 +1,451 @@
+/* ============================================================
+   BALLY BET DESIGN SYSTEM — Tokens
+   Reconstructed from Bally's Product Design Library (Figma)
+   ============================================================ */
+
+/* --- Bally Thrill brand fonts (proprietary) -------------------- */
+@font-face {
+  font-family: "Bally Thrill";
+  src: url("fonts/BallyThrill_Rg.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bally Thrill";
+  src: url("fonts/BallyThrill_RgIt.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bally Thrill";
+  src: url("fonts/BallyThrill_Bd.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bally Thrill";
+  src: url("fonts/BallyThrill_BdIt.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+/* Condensed cuts — used for display titles, tags, scoreboards */
+@font-face {
+  font-family: "Bally Thrill Cd";
+  src: url("fonts/BallyThrill_CdBd.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bally Thrill Cd";
+  src: url("fonts/BallyThrill_CdBdIt.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bally Thrill Cd";
+  src: url("fonts/BallyThrill_CdXBd.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bally Thrill Cd";
+  src: url("fonts/BallyThrill_CdXBdIt.ttf") format("truetype");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* --- Web fonts (body — body face per platform) ----------------- */
+/*   Display: Bally Thrill / Bally Thrill Cd (proprietary, above)
+     Body iOS: -apple-system stack (SF Pro Text)
+     Body Android: Roboto
+     Body Web: Inter
+     Tiny fine-print: Helvetica/Arial
+*/
+/* Barlow Condensed = the license-safe display fallback for Bally Thrill Cd
+   (the proprietary TTFs are NOT committed; drop them in fonts/ if licensed). */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@500;600;700&display=swap");
+
+:root {
+  /* =========================================================
+     COLOR — Brand
+     ========================================================= */
+  --bally-red:            #EC0000;   /* Brand red — logos, creative accents, live, destructive */
+  --bally-red-dark:       #970000;   /* Metallic / pressed red */
+  --bally-red-deep:       #440000;   /* Banner gradient middle stop */
+  --bally-black:          #000000;   /* Pure black — used for outlines, secondary button border */
+  --bally-purple-black:   #200833;   /* Canonical dark surface — terrain dark + headers */
+  --bally-purple-dark:    #3E285F;   /* One step lighter — dialog body */
+  --bally-purple-mid:     #483458;   /* Another mid tone */
+  --bally-white:          #FFFFFF;
+
+  /* =========================================================
+     COLOR — Terrain Light (default light surface)
+     ========================================================= */
+  --terrain-light-bg-01:           #FFFFFF;
+  --terrain-light-bg-02:           #F2F0F3;   /* off-white — alt list rows */
+  --terrain-light-divider:         #D9D7E2;
+  --terrain-light-border:          #C1BDD0;
+  --terrain-light-text-primary:    #200833;
+  --terrain-light-text-secondary:  #736A90;
+  --terrain-light-text-tertiary:   #515151;
+  --terrain-light-text-creative:   #EC0000;
+  --terrain-light-text-happy:      #49A11F;
+  --terrain-light-link-active:     #346DFF;
+  --terrain-light-link-hover:      #265FF3;
+  --terrain-light-link-visited:    #9948FF;
+  --terrain-light-link-disabled:   #736A90;
+
+  /* =========================================================
+     COLOR — Terrain Dark
+     ========================================================= */
+  --terrain-dark-bg-01:           #200833;
+  --terrain-dark-bg-02:           #3E285F;
+  --terrain-dark-divider:         rgba(255,255,255,0.16);
+  --terrain-dark-border:          rgba(255,255,255,0.24);
+  --terrain-dark-text-primary:    #FFFFFF;
+  --terrain-dark-text-secondary:  #C1BDD0;
+  --terrain-dark-text-creative:   #EC0000;
+  --terrain-dark-link-active:     #57C2FF;
+  --terrain-dark-link-visited:    #9747FF;
+
+  /* =========================================================
+     COLOR — Themed Palettes ("creative terrains")
+     Each themed product layers its own bg + text on top.
+     ========================================================= */
+  --sgp-bg:                #57C2FF;   /* Same Game Parlay */
+  --sgp-border:            #57C2FF;
+  --sgp-primary-text:      #57C2FF;
+
+  --specials-bg:           #FF9D43;   /* Specials promo */
+  --specials-border:       #FF9D43;
+  --specials-primary-text: #FF9D43;
+
+  --winner-bg:             #FF9D43;   /* Winner / featured event */
+  --winner-border:         #D59708;
+  --winner-primary-text:   #FFFFFF;
+  --winner-creative-text:  #D59708;
+
+  --pickem-bg:             #346DFF;   /* Pick'em DFS */
+  --pickem-text:           #FFFFFF;
+
+  --jackpot-bg:            #9747FF;   /* Headless Jackpots */
+  --jackpot-text:          #FFF8A5;   /* Pale yellow on purple */
+
+  --vip-bg:                #18215D;   /* VIP Zone */
+  --vip-gold:              #D59708;
+
+  --inbox-bg:              #FFFFFF;
+  --inbox-accent:          #EC0000;
+
+  /* Brand-banner top→bottom gradient (red → maroon → near-black) */
+  --banner-gradient:       linear-gradient(180deg, #EC0000 0%, #440000 60%, #161616 100%);
+  /* Hero promo metallic */
+  --metallic-gradient:     linear-gradient(135deg, #D59708 0%, #FFD66B 50%, #970000 100%);
+
+  /* =========================================================
+     COLOR — Semantic / state
+     ========================================================= */
+  --color-success:         #49A11F;
+  --color-success-bg:      #E5F1DC;
+  --color-error:           #EC0000;
+  --color-error-bg:        #FCE0E0;
+  --color-warning:         #FF9D43;
+  --color-warning-bg:      #FFEFDF;
+  --color-info:            #346DFF;
+  --color-info-bg:         #DEE7FF;
+  --color-live:            #EC0000;   /* the red live dot */
+
+  /* =========================================================
+     COLOR — Shadow tokens (raw)
+     ========================================================= */
+  --shadow-modal:    0 8px 32px rgba(0,0,0,0.25);
+  --shadow-pressed:  0 1px 2px rgba(0,0,0,0.30) inset;
+  --shadow-card:     0 2px 8px rgba(0,0,0,0.15);
+  --shadow-float:    0 1px 4px rgba(0,0,0,0.10);
+  --shadow-glow-top: 0 1px 0 rgba(255,255,255,0.20) inset;
+
+  /* =========================================================
+     TYPOGRAPHY — Families
+     ========================================================= */
+  --font-display:  "Bally Thrill Cd", "Barlow Condensed", "Oswald", "Impact", system-ui, sans-serif;
+  --font-display-rounded: "Bally Thrill", "Barlow", system-ui, sans-serif;
+  --font-body-ios: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --font-body-android: "Roboto", system-ui, sans-serif;
+  --font-body-web: "Inter", system-ui, sans-serif;
+  --font-tiny: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* By default body = iOS native stack (the dominant target) */
+  --font-body: var(--font-body-ios);
+
+  /* =========================================================
+     TYPOGRAPHY — Sizes / weights
+     ========================================================= */
+  --fw-regular:    400;
+  --fw-medium:     500;
+  --fw-semibold:   600;
+  --fw-bold:       700;
+  --fw-extrabold:  800;
+  --fw-black:      900;
+
+  /* iOS canonical scale (from Figma /Text-Styles/iOS-Fonts) */
+  --fs-page-title:     36px;  --lh-page-title:   34px;   /* Bally Thrill CD XBold */
+  --fs-modal-title:    22px;  --lh-modal-title:  22px;   /* Bally Thrill CD XBold */
+  --fs-content-title:  18px;  --lh-content-title: 22px;  /* Bally Thrill Bold */
+  --fs-body-bold:      16px;  --lh-body-bold:    20px;   /* SF Pro Text Bold */
+  --fs-body:           16px;  --lh-body:         20px;   /* SF Pro Text Regular */
+  --fs-body-bold-s:    14px;  --lh-body-bold-s:  18px;
+  --fs-body-s:         14px;  --lh-body-s:       18px;
+  --fs-body-bold-xs:   11px;  --lh-body-bold-xs: 13px;
+  --fs-body-xs:        11px;  --lh-body-xs:      13px;
+  --fs-overline:        9px;  --lh-overline:     11px;   /* +1px tracking */
+  --fs-tag:            12px;  --lh-tag:          12px;   /* Bally Thrill CD XBold, ALL CAPS */
+  --fs-fine-print:      6px;  --lh-fine-print:    7px;   /* Helvetica, T&Cs */
+
+  /* Special display sizes (used on hero banners, jackpots) */
+  --fs-jackpot-hero:    52px;  --lh-jackpot-hero: 56px;
+  --fs-jackpot-large:   38px;  --lh-jackpot-large: 42px;
+  --fs-banner-title:    20px;  --lh-banner-title: 22px;
+
+  /* =========================================================
+     SPACING — 8pt grid
+     ========================================================= */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  24px;
+  --space-6:  32px;
+  --space-7:  48px;
+  --space-8:  64px;
+
+  /* =========================================================
+     RADII
+     ========================================================= */
+  --radius-xs:    4px;
+  --radius-sm:    8px;   /* Buttons, default cards, inputs */
+  --radius-md:   16px;   /* Sheets, modals, casino tiles */
+  --radius-lg:   32px;   /* Hero promo, bottom sheets */
+  --radius-pill: 9999px; /* Chips, pills, filter tags */
+  --radius-circle: 50%;
+
+  /* =========================================================
+     BORDERS
+     ========================================================= */
+  --border-hairline:        1px solid var(--terrain-light-border);
+  --border-divider:         1px solid var(--terrain-light-divider);
+  --border-dark-divider:    1px solid var(--terrain-dark-divider);
+  --border-secondary-btn:   2px solid var(--bally-black);
+  --border-secondary-light: 2px solid var(--bally-white);
+
+  /* =========================================================
+     LAYOUT — Mobile
+     ========================================================= */
+  --statusbar-h:   44px;
+  --topbar-h:      48px;
+  --tabbar-h:      56px;
+  --homebar-h:     34px;   /* iOS safe-area home indicator */
+  --screen-max-w: 390px;   /* iPhone 14 / 15 design width */
+}
+
+/* ============================================================
+   SEMANTIC RESETS / DEFAULTS
+   ============================================================ */
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--terrain-light-text-primary);
+  background: var(--terrain-light-bg-01);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* ============================================================
+   TYPE UTILITY CLASSES (semantic names map directly to Figma)
+   ============================================================ */
+
+.t-page-title {
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  font-size: var(--fs-page-title);
+  line-height: var(--lh-page-title);
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.t-modal-title {
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  font-size: var(--fs-modal-title);
+  line-height: var(--lh-modal-title);
+  text-transform: uppercase;
+}
+.t-content-title {
+  font-family: var(--font-display-rounded);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-content-title);
+  line-height: var(--lh-content-title);
+}
+.t-body-bold {
+  font-family: var(--font-body);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-body-bold);
+  line-height: var(--lh-body-bold);
+}
+.t-body {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.t-body-bold-s {
+  font-family: var(--font-body);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-body-bold-s);
+  line-height: var(--lh-body-bold-s);
+}
+.t-body-s {
+  font-family: var(--font-body);
+  font-size: var(--fs-body-s);
+  line-height: var(--lh-body-s);
+}
+.t-body-bold-xs {
+  font-family: var(--font-body);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-body-bold-xs);
+  line-height: var(--lh-body-bold-xs);
+}
+.t-body-xs {
+  font-family: var(--font-body);
+  font-size: var(--fs-body-xs);
+  line-height: var(--lh-body-xs);
+}
+.t-overline {
+  font-family: var(--font-body);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-overline);
+  line-height: var(--lh-overline);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.t-tag {
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  font-size: var(--fs-tag);
+  line-height: var(--lh-tag);
+  text-transform: uppercase;
+}
+.t-fine-print {
+  font-family: var(--font-tiny);
+  font-size: var(--fs-fine-print);
+  line-height: var(--lh-fine-print);
+}
+
+.t-jackpot-hero {
+  font-family: var(--font-display);
+  font-weight: var(--fw-extrabold);
+  font-size: var(--fs-jackpot-hero);
+  line-height: var(--lh-jackpot-hero);
+  text-transform: uppercase;
+  letter-spacing: -0.5px;
+}
+
+/* ============================================================
+   BUTTON PRIMITIVE
+   ============================================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 44px;             /* iOS Standard 44px */
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-weight: var(--fw-bold);
+  font-size: 16px;
+  line-height: 18px;
+  text-transform: none;
+  user-select: none;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.btn--primary {
+  background: var(--bally-purple-black);
+  color: var(--bally-white);
+}
+.btn--primary:hover    { background: #0F0420; }
+.btn--primary:active   { background: #000000; box-shadow: var(--shadow-pressed); }
+.btn--primary:disabled { background: var(--terrain-light-divider); color: var(--terrain-light-link-disabled); cursor: not-allowed; }
+
+.btn--secondary {
+  background: var(--bally-white);
+  color: var(--terrain-light-text-primary);
+  border: var(--border-secondary-btn);
+}
+.btn--secondary:hover  { background: var(--terrain-light-bg-02); }
+.btn--secondary:active { background: rgba(32,8,51,0.16); }
+
+.btn--creative {
+  background: var(--bally-red);
+  color: var(--bally-white);
+}
+.btn--creative:hover   { background: var(--bally-red-dark); }
+
+.btn--tertiary {
+  background: transparent;
+  color: var(--terrain-light-link-active);
+}
+.btn--tertiary:hover   { color: var(--terrain-light-link-hover); }
+
+/* ============================================================
+   CARD / SURFACE
+   ============================================================ */
+
+.card {
+  background: var(--terrain-light-bg-01);
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+.card--game-tile {
+  border-radius: var(--radius-md);
+  border: 0;
+  overflow: hidden;
+  background: var(--bally-purple-black);
+}
+.card--promo {
+  border-radius: var(--radius-lg);
+  border: 0;
+  background: var(--banner-gradient);
+  color: var(--bally-white);
+}
+.modal-sheet {
+  background: var(--bally-white);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  box-shadow: var(--shadow-modal);
+}
+
+/* ============================================================
+   LIVE DOT (signature element)
+   ============================================================ */
+.live-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: var(--color-live);
+  border-radius: 50%;
+  animation: live-pulse 1.2s ease-in-out infinite;
+  vertical-align: middle;
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}

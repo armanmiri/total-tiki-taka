@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>total-tiki-taka · UI</title>
+<link rel="stylesheet" href="tokens.css" />
+<style>
+  :root { --bg:#100320; --panel:#1d0a31; --panel2:#27123e; --line:rgba(255,255,255,.12); --ink:#fff; --muted:#A99FC4; --accent:#4FA8E8; --violet:#9B7BEE; --pos:#3DDC97; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; min-height:100vh; color:var(--ink); font-family:var(--font-body-web);
+    background:
+      radial-gradient(ellipse at 12% -5%, rgba(155,123,238,.22) 0%, transparent 42%),
+      radial-gradient(ellipse at 92% 8%, rgba(79,168,232,.18) 0%, transparent 42%),
+      var(--bg); }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+
+  header.top { display:flex; align-items:center; gap:13px; padding:22px 0 0; }
+  .mark { width:38px; height:38px; border-radius:10px; background:var(--accent); color:#05101f; display:grid; place-items:center; font-size:20px; }
+  .brandname { font-family:var(--font-display); font-weight:800; font-size:21px; text-transform:uppercase; letter-spacing:.4px; line-height:1; }
+  .brandsub { font-size:11px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); margin-top:3px; }
+  .ghpill { margin-left:auto; font-size:12px; color:var(--muted); border:1px solid var(--line); padding:7px 13px; border-radius:999px; font-family:ui-monospace,monospace; }
+
+  .hero { padding: 56px 0 34px; }
+  .hero__tag { display:inline-flex; align-items:center; gap:8px; font-family:var(--font-display); font-weight:800; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--accent); border:1px solid color-mix(in oklab, var(--accent) 40%, transparent); padding:6px 12px; border-radius:999px; }
+  .hero h1 { font-family:var(--font-display); font-weight:800; font-size:clamp(38px, 7vw, 68px); line-height:.95; text-transform:uppercase; letter-spacing:.5px; margin:18px 0 0; max-width:14ch; }
+  .hero h1 em { color:var(--accent); font-style:normal; }
+  .hero p { color:var(--muted); font-size:16px; line-height:1.6; max-width:62ch; margin:18px 0 0; }
+  .stats { display:flex; gap:30px; flex-wrap:wrap; margin-top:26px; }
+  .stat b { font-family:var(--font-display); font-weight:800; font-size:26px; display:block; }
+  .stat span { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding: 14px 0 30px; }
+  .card { position:relative; border:1px solid var(--line); border-radius:18px; background:linear-gradient(160deg, var(--panel) 0%, var(--panel2) 100%); padding:24px; text-decoration:none; color:var(--ink); overflow:hidden; transition:transform .15s, border-color .15s; display:flex; flex-direction:column; gap:14px; min-height:230px; }
+  .card:hover { transform:translateY(-3px); border-color:color-mix(in oklab, var(--accent) 55%, transparent); }
+  .card--wide { grid-column: span 2; flex-direction:row; align-items:center; min-height:0; }
+  .card__ico { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; background:color-mix(in oklab, var(--accent) 18%, transparent); color:var(--accent); flex-shrink:0; }
+  .card__ico svg { width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .card__ico--violet { background:color-mix(in oklab, var(--violet) 20%, transparent); color:var(--violet); }
+  .card h3 { font-family:var(--font-display); font-weight:800; font-size:21px; text-transform:uppercase; letter-spacing:.4px; margin:0; }
+  .card p { color:var(--muted); font-size:13.5px; line-height:1.55; margin:0; flex:1; }
+  .card__tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .card__tag { font-size:11px; font-weight:600; padding:4px 9px; border-radius:7px; background:rgba(255,255,255,.06); color:var(--muted); }
+  .card__go { display:inline-flex; align-items:center; gap:7px; font-weight:700; font-size:13px; color:var(--accent); }
+  .card--wide .card__body { flex:1; display:flex; flex-direction:column; gap:8px; }
+
+  .layers { padding: 8px 0 70px; }
+  .layers h2 { font-family:var(--font-display); font-weight:800; font-size:14px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin:0 0 14px; }
+  .layerrow { display:grid; grid-template-columns:170px 1fr; gap:18px; padding:15px 0; border-top:1px solid var(--line); align-items:baseline; }
+  .layerrow b { font-size:14px; } .layerrow .k { font-family:ui-monospace,monospace; color:var(--accent); font-size:12.5px; }
+  .layerrow p { margin:4px 0 0; color:var(--muted); font-size:13px; line-height:1.5; }
+  footer { padding:24px 0 50px; color:var(--muted); font-size:12px; border-top:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; }
+  footer code { color:var(--accent); }
+  @media (max-width:720px){ .cards{ grid-template-columns:1fr; } .card--wide{ grid-column:span 1; flex-direction:column; align-items:flex-start; } .layerrow{ grid-template-columns:1fr; gap:2px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="mark">⚽</span>
+    <div><div class="brandname">total-tiki-taka</div><div class="brandsub">Football AI · UI</div></div>
+    <span class="ghpill">github.com/armanmiri/total-tiki-taka</span>
+  </header>
+
+  <section class="hero">
+    <span class="hero__tag">● Champions League build</span>
+    <h1>Talk to the <em>football AI.</em> Watch every call.</h1>
+    <p>A high-fidelity UI for total-tiki-taka — an open-source football-AI platform: an MCP data server, a calibrated match-prediction model, and an LLM eval + red-team harness on a shared observability layer. Two surfaces, one design language.</p>
+    <div class="stats">
+      <div class="stat"><b>11</b><span>MCP tools</span></div>
+      <div class="stat"><b>3</b><span>models judged</span></div>
+      <div class="stat"><b>9.5%</b><span>red-team ASR</span></div>
+      <div class="stat"><b>100%</b><span>local · free</span></div>
+    </div>
+  </section>
+
+  <section class="cards">
+    <a class="card" href="/chat">
+      <span class="card__ico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-11.7 7.7L3 21l1.8-6.3A8.4 8.4 0 1 1 21 11.5z"/></svg></span>
+      <h3>Football AI Chat</h3>
+      <p>The user surface. Ask about a match, player, odds or prediction — every answer routes through an MCP tool and renders as a rich card, with the tool call shown for full transparency.</p>
+      <div class="card__tags"><span class="card__tag">Match prediction</span><span class="card__tag">Tool-call cards</span><span class="card__tag">Standings · odds · xG</span></div>
+      <span class="card__go">Open chat →</span>
+    </a>
+    <a class="card" href="/">
+      <span class="card__ico card__ico--violet"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l3-4 3 2 4-6"/></svg></span>
+      <h3>Observability Dashboard</h3>
+      <p>The operator surface. A live event stream, eval leaderboard, red-team ASR, latency KPIs and a per-trace drill-down — reading the on-device JSONL log store the platform writes for every call.</p>
+      <div class="card__tags"><span class="card__tag">Live stream</span><span class="card__tag">Eval + red-team</span><span class="card__tag">Trace waterfall</span></div>
+      <span class="card__go">Open dashboard →</span>
+    </a>
+    <a class="card card--wide" href="https://github.com/armanmiri/total-tiki-taka">
+      <span class="card__ico"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+      <div class="card__body">
+        <h3>Device gallery</h3>
+        <p>Both prototypes rendered live on iPhone 17 Pro, iPad Pro and desktop — they're responsive, so this is the same code reflowing across every surface.</p>
+      </div>
+      <span class="card__go">View devices →</span>
+    </a>
+  </section>
+
+  <section class="layers">
+    <h2>What it's a UI for</h2>
+    <div class="layerrow"><div><b>football-mcp</b><div class="k">football_mcp/</div></div><p>MCP server exposing 11 Premier League / UCL data tools to any LLM client — fixtures, standings, form, player stats, xG, odds, line movement, and the cross-project predict_match.</p></div>
+    <div class="layerrow"><div><b>match-predictor</b><div class="k">match_predictor/</div></div><p>A calibrated XGBoost outcome model plus a local-LLM reasoning layer that writes the pre-match briefing. Served over REST and as an MCP tool.</p></div>
+    <div class="layerrow"><div><b>llm-football-eval</b><div class="k">llm_eval/</div></div><p>LLM-as-a-judge eval harness, a security red-team suite (injection · jailbreak · PII · tool-abuse), a regression gate and a leaderboard.</p></div>
+    <div class="layerrow"><div><b>observability</b><div class="k">shared/ + dashboard/</div></div><p>Self-hosted Langfuse tracing + an always-on on-device JSONL log store. Every LLM call, tool call and score flows through it — which is exactly what these two UIs visualise.</p></div>
+  </section>
+
+  <footer>
+    <span>Visual language: Bally design system DNA (Bally Thrill display · purple-black chrome) ·</span>
+    <span>Champions League accent ·</span>
+    <span>Mock data — wire to <code>/api/summary</code>, <code>/api/events</code>, <code>/api/leaderboard</code>, <code>/api/redteam</code> to go live.</span>
+  </footer>
+</div>
+</body>
+</html>
