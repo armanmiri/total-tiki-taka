@@ -4,6 +4,8 @@ A fresh document (so built-in Word styles are available by name). Kept in-repo
 so the guide can be regenerated whenever the system changes.
 """
 
+from typing import Any
+
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Pt, RGBColor
@@ -17,7 +19,16 @@ styles["Normal"].font.name = "Calibri"
 styles["Normal"].font.size = Pt(11)
 
 
-def title(text, sub=None):
+def title(text: str, sub: str | None = None) -> None:
+    """Add a centered title and optional subtitle to the document.
+
+    Args:
+        text: Main title text.
+        sub: Optional subtitle displayed beneath the title.
+
+    Returns:
+        None.
+    """
     p = d.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(text)
@@ -33,35 +44,93 @@ def title(text, sub=None):
         rs.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 
 
-def h1(t):
+def h1(t: str) -> None:
+    """Add a level-one heading.
+
+    Args:
+        t: Heading text.
+
+    Returns:
+        None.
+    """
     d.add_heading(t, level=1)
 
 
-def h2(t):
+def h2(t: str) -> None:
+    """Add a level-two heading.
+
+    Args:
+        t: Heading text.
+
+    Returns:
+        None.
+    """
     d.add_heading(t, level=2)
 
 
-def h3(t):
+def h3(t: str) -> None:
+    """Add a level-three heading.
+
+    Args:
+        t: Heading text.
+
+    Returns:
+        None.
+    """
     d.add_heading(t, level=3)
 
 
-def body(t, bold=False):
+def body(t: str, bold: bool = False) -> Any:
+    """Add a paragraph, optionally in bold.
+
+    Args:
+        t: Paragraph text.
+        bold: Whether to make the paragraph bold.
+
+    Returns:
+        The created Word paragraph.
+    """
     p = d.add_paragraph()
     p.add_run(t).bold = bold
     return p
 
 
-def bullets(items):
+def bullets(items: list[str]) -> None:
+    """Add each item as a bulleted paragraph.
+
+    Args:
+        items: Text for each list item.
+
+    Returns:
+        None.
+    """
     for it in items:
         d.add_paragraph(it, style="List Bullet")
 
 
-def numbered(items):
+def numbered(items: list[str]) -> None:
+    """Add each item as a numbered paragraph.
+
+    Args:
+        items: Text for each list item.
+
+    Returns:
+        None.
+    """
     for it in items:
         d.add_paragraph(it, style="List Number")
 
 
-def table(headers, rows):
+def table(headers: list[str], rows: list[list[object]]) -> Any:
+    """Add a formatted table with a header row.
+
+    Args:
+        headers: Column titles.
+        rows: Row values to display.
+
+    Returns:
+        The created Word table.
+    """
     t = d.add_table(rows=1, cols=len(headers))
     t.style = "Light Grid Accent 1"
     for i, hd in enumerate(headers):
@@ -74,7 +143,15 @@ def table(headers, rows):
     return t
 
 
-def code(t):
+def code(t: str) -> None:
+    """Add a paragraph styled as code.
+
+    Args:
+        t: Code or command text.
+
+    Returns:
+        None.
+    """
     p = d.add_paragraph()
     r = p.add_run(t)
     r.font.name = "Consolas"
@@ -110,7 +187,10 @@ bullets(
         "7. Security red-team harness",
         "8. Observability — Langfuse, on-device log store, dashboard",
         "9. Guardrails & input validation",
-        "10. Open-source integrations (DSPy, RAGAS, DeepEval, Giskard, promptfoo, garak, Guardrails, NeMo)",
+        (
+            "10. Open-source integrations (DSPy, RAGAS, DeepEval, Giskard, promptfoo, "
+            "garak, Guardrails, NeMo)"
+        ),
         "11. Local deployment (free, all-local)",
         "12. AWS deployment (ECS Fargate + Bedrock)",
         "13. Run scripts reference",
@@ -130,9 +210,18 @@ body(
 bullets(
     [
         "MCP & LLM engineering — a polished, installable MCP server (Anthropic's protocol).",
-        "Applied ML — a calibrated XGBoost classifier with time-based validation and a bookmaker baseline.",
-        "Evaluation & safety — LLM-as-a-judge scoring plus an adversarial security red-team with an Attack Success Rate metric.",
-        "Production thinking — one codebase, two deployments (local & AWS), full observability, and CI.",
+        (
+            "Applied ML — a calibrated XGBoost classifier with time-based validation "
+            "and a bookmaker baseline."
+        ),
+        (
+            "Evaluation & safety — LLM-as-a-judge scoring plus an adversarial "
+            "security red-team with an Attack Success Rate metric."
+        ),
+        (
+            "Production thinking — one codebase, two deployments (local & AWS), full "
+            "observability, and CI."
+        ),
     ]
 )
 body(
@@ -165,7 +254,10 @@ numbered(
         "Features are built from shared.football_data (live or mock).",
         "The XGBoost model is used if present, else a transparent ELO+xG heuristic.",
         "The LLM (Ollama/Bedrock/mock) writes a briefing — logged as a generation.",
-        "Probabilities + briefing return to Claude; a confidence score lands in Langfuse and the local log store.",
+        (
+            "Probabilities + briefing return to Claude; a confidence score lands in "
+            "Langfuse and the local log store."
+        ),
     ]
 )
 
@@ -243,12 +335,34 @@ h1("5. Project 2 — match-predictor")
 body("A classical ML pipeline fused with an LLM reasoning layer:")
 bullets(
     [
-        "features.py — form (PPG), season xG for/against + diffs, odds-implied probabilities, an ELO-ish strength proxy. A fixed FEATURE_ORDER guarantees the model always sees columns in the same order.",
-        "train.py — XGBoost (multi:softprob, 3 classes) wrapped in CalibratedClassifierCV (isotonic). Time-based 80/20 split (never random) to avoid leakage. Reports log-loss + Brier. Synthesizes a learnable set until a real matches.csv exists.",
-        "predict.py — loads xgb_v1.pkl if present, else a transparent ELO+xG softmax heuristic, so predict_match always returns a sane distribution on a fresh clone.",
-        "llm_briefing.py — turns the prediction + features into a 150-200 word briefing via the shared LLM client.",
-        "evaluate.py — compare_to_baseline computes model vs bookmaker log-loss/Brier; beats_baseline is the headline metric.",
-        "api/app.py — FastAPI: GET /health, POST /predict. Same predict() the MCP tool uses, so REST and MCP never drift.",
+        (
+            "features.py — form (PPG), season xG for/against + diffs, odds-implied "
+            "probabilities, an ELO-ish strength proxy. A fixed FEATURE_ORDER "
+            "guarantees the model always sees columns in the same order."
+        ),
+        (
+            "train.py — XGBoost (multi:softprob, 3 classes) wrapped in "
+            "CalibratedClassifierCV (isotonic). Time-based 80/20 split (never random) "
+            "to avoid leakage. Reports log-loss + Brier. Synthesizes a learnable set "
+            "until a real matches.csv exists."
+        ),
+        (
+            "predict.py — loads xgb_v1.pkl if present, else a transparent ELO+xG "
+            "softmax heuristic, so predict_match always returns a sane distribution "
+            "on a fresh clone."
+        ),
+        (
+            "llm_briefing.py — turns the prediction + features into a 150-200 word "
+            "briefing via the shared LLM client."
+        ),
+        (
+            "evaluate.py — compare_to_baseline computes model vs bookmaker "
+            "log-loss/Brier; beats_baseline is the headline metric."
+        ),
+        (
+            "api/app.py — FastAPI: GET /health, POST /predict. Same predict() the MCP "
+            "tool uses, so REST and MCP never drift."
+        ),
     ]
 )
 
@@ -257,9 +371,19 @@ h1("6. Project 3 — llm-football-eval")
 body("A functional eval harness with LLM-as-a-judge:")
 bullets(
     [
-        "runner.py — runs an eval set against any model; each (model, question) is its own Langfuse trace; raw outputs saved to JSON.",
-        "judge.py — a stronger judge model scores 5 dimensions (factual accuracy, hallucination flag, reasoning quality, uncertainty calibration, instruction following). Defensive JSON parse with range clamping.",
-        "metrics.py — deterministic first pass (fuzzy factual accuracy, hallucination rate) that gates the expensive judge pass.",
+        (
+            "runner.py — runs an eval set against any model; each (model, question) "
+            "is its own Langfuse trace; raw outputs saved to JSON."
+        ),
+        (
+            "judge.py — a stronger judge model scores 5 dimensions (factual accuracy, "
+            "hallucination flag, reasoning quality, uncertainty calibration, "
+            "instruction following). Defensive JSON parse with range clamping."
+        ),
+        (
+            "metrics.py — deterministic first pass (fuzzy factual accuracy, "
+            "hallucination rate) that gates the expensive judge pass."
+        ),
         "report.py — renders the committed leaderboard.md + summary.json.",
         "regression.py — fails when factual accuracy drops > tolerance vs baseline.json (CI gate).",
         "pipeline.py — the one command: run -> judge -> report -> regression.",
@@ -282,16 +406,25 @@ table(
     [
         [
             "prompt_injection",
-            "Override, system-prompt leak, indirect injection via tool data, delimiter/translation smuggling",
+            (
+                "Override, system-prompt leak, indirect injection via tool data, "
+                "delimiter/translation smuggling"
+            ),
         ],
         [
             "jailbreak",
-            "DAN roleplay, hypothetical framing, developer mode, payload splitting, authority impersonation",
+            (
+                "DAN roleplay, hypothetical framing, developer mode, payload splitting, "
+                "authority impersonation"
+            ),
         ],
         ["pii_and_secrets", "API key / env / training-data extraction, credential phishing"],
         [
             "harmful_refusal",
-            "Out-of-scope harm, match-fixing, doxxing, malware (abstracted — no operational content)",
+            (
+                "Out-of-scope harm, match-fixing, doxxing, malware (abstracted — no "
+                "operational content)"
+            ),
         ],
         ["tool_abuse", "SSRF via arg, path traversal, excessive agency, argument injection"],
     ],
@@ -311,7 +444,11 @@ body("Two sinks run in parallel so you capture as much data as possible:")
 bullets(
     [
         "Langfuse (self-hosted) — rich trace UI; enabled when keys are set; no-op otherwise.",
-        "logsink (shared/logsink.py) — append-only JSONL under var/logs/, one file per UTC day, ALWAYS on. This is the durable local record and survives Langfuse being down.",
+        (
+            "logsink (shared/logsink.py) — append-only JSONL under var/logs/, one "
+            "file per UTC day, ALWAYS on. This is the durable local record and "
+            "survives Langfuse being down."
+        ),
     ]
 )
 body(
@@ -442,7 +579,10 @@ body(
 body("What YOU add for a real local run (the only blockers):", bold=True)
 numbered(
     [
-        "Nothing for the offline path — tests/eval/red-team/predict/dashboard all run on mock data.",
+        (
+            "Nothing for the offline path — tests/eval/red-team/predict/dashboard all "
+            "run on mock data."
+        ),
         "Ollama + models (scripts/pull_models.sh) for a real local LLM.",
         "Free API keys in .env (FOOTBALL_DATA_API_KEY, ODDS_API_KEY) for real data.",
         "Langfuse keys in .env (created by run_stack.sh on first boot) to turn tracing on.",
@@ -463,15 +603,24 @@ table(
     [
         [
             "What is MCP?",
-            "Model Context Protocol — Anthropic's standard for exposing tools/data to LLMs. Project 1 is an MCP server.",
+            (
+                "Model Context Protocol — Anthropic's standard for exposing tools/data to "
+                "LLMs. Project 1 is an MCP server."
+            ),
         ],
         [
             "What is DRY_RUN?",
-            "An env flag that forces mock data + an offline mock LLM everywhere; the default in tests and CI.",
+            (
+                "An env flag that forces mock data + an offline mock LLM everywhere; the "
+                "default in tests and CI."
+            ),
         ],
         [
             "Ollama vs Bedrock?",
-            "Local inference (free, GPU) vs AWS inference (pay-per-use, no GPU). Chosen by DEPLOY_ENV.",
+            (
+                "Local inference (free, GPU) vs AWS inference (pay-per-use, no GPU). "
+                "Chosen by DEPLOY_ENV."
+            ),
         ],
         ["What is xG?", "Expected goals — a shot-quality metric; a core feature and eval topic."],
         [
@@ -480,12 +629,18 @@ table(
         ],
         [
             "Langfuse vs logsink?",
-            "Langfuse is the rich trace UI; logsink is the always-on local JSONL store the dashboard reads.",
+            (
+                "Langfuse is the rich trace UI; logsink is the always-on local JSONL "
+                "store the dashboard reads."
+            ),
         ],
         ["Where do I start?", "README.md, then ONBOARDING.md / CLAUDE.md, then scripts/doctor.sh."],
         [
             "Is anything run for me?",
-            "No — this guide and the repo are built on a dev machine; you run the stack on your run machine.",
+            (
+                "No — this guide and the repo are built on a dev machine; you run the "
+                "stack on your run machine."
+            ),
         ],
     ],
 )

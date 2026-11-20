@@ -9,6 +9,8 @@ built-ins, so they can't be fetched by name. We therefore reuse the actual
 style objects taken from existing headings.
 """
 
+from typing import Any
+
 from docx import Document
 from docx.shared import Pt
 
@@ -28,7 +30,16 @@ H3 = style_by_name.get("Heading 3")
 LIST = style_by_name.get("List Paragraph")
 
 
-def h(text, style):
+def h(text: str, style: Any) -> Any:
+    """Add a heading paragraph with an existing Word style.
+
+    Args:
+        text: Heading text.
+        style: A style object captured from the source document.
+
+    Returns:
+        The created Word paragraph.
+    """
     p = d.add_paragraph()
     if style is not None:
         p.style = style
@@ -36,13 +47,30 @@ def h(text, style):
     return p
 
 
-def body(text, bold=False):
+def body(text: str, bold: bool = False) -> Any:
+    """Add a paragraph with optional bold styling.
+
+    Args:
+        text: Paragraph text.
+        bold: Whether to render the text in bold.
+
+    Returns:
+        The created Word paragraph.
+    """
     p = d.add_paragraph()
     p.add_run(text).bold = bold
     return p
 
 
-def bullets(items):
+def bullets(items: list[str]) -> None:
+    """Add each item as a bullet paragraph.
+
+    Args:
+        items: Text for each bullet.
+
+    Returns:
+        None.
+    """
     for it in items:
         p = d.add_paragraph()
         if LIST is not None:
@@ -51,7 +79,16 @@ def bullets(items):
         p.add_run("•  " + it)
 
 
-def table(headers, rows):
+def table(headers: list[str], rows: list[list[object]]) -> Any:
+    """Add a table with a header and data rows.
+
+    Args:
+        headers: Column titles.
+        rows: Values for each data row.
+
+    Returns:
+        The created Word table.
+    """
     t = d.add_table(rows=1, cols=len(headers))
     for i, hd in enumerate(headers):
         cell = t.rows[0].cells[i]

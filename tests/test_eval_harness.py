@@ -40,7 +40,7 @@ def test_judge_parse_clamps_out_of_range():
 def test_judge_parse_handles_garbage():
     scores = _parse("the model said some words but no json")
     assert scores["_parse_ok"] is False
-    assert scores["factual_accuracy"] == 0
+    assert scores["factual_accuracy"] is None
 
 
 def test_metrics_aggregate():

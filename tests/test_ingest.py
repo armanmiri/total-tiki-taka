@@ -9,8 +9,8 @@ def test_result_map():
 
 def test_rolling_ppg_uses_prior_results_only():
     hist = {}
-    # First game: no history -> 0.0, then records the points.
-    assert ingest._rolling_ppg(hist, "Arsenal", 3) == 0.0
+    # First game has no prior measurement, then records the points.
+    assert ingest._rolling_ppg(hist, "Arsenal", 3) is None
     # Second game: average of prior [3] = 3.0 (this game's points not yet counted).
     assert ingest._rolling_ppg(hist, "Arsenal", 0) == 3.0
     # Third: prior [3, 0] -> 1.5

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from typing import Any
 
 from shared.llm import get_llm
 
@@ -77,8 +78,11 @@ def _judge_prompt(question: str, expected, answer: str) -> str:
 
 
 def judge_one(
-    record: dict, judge_model: str | None = None, mock: bool | None = None, trace=None
-) -> dict:
+    record: dict[str, Any],
+    judge_model: str | None = None,
+    mock: bool | None = None,
+    trace: Any | None = None,
+) -> dict[str, Any]:
     """Score one model response across the configured judge dimensions.
 
     Args:

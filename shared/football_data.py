@@ -329,7 +329,9 @@ def get_xg_data(team: str, season: int | None = None) -> dict:
                 "team": team,
                 "xg_for": round(xg_for, 1),
                 "xg_against": round(xg_against, 1),
-                "performance": f"{rows['xg'].sum() - rows.get('scored', rows['xg']).sum():+.1f} vs xG",
+                "performance": (
+                    f"{rows['xg'].sum() - rows.get('scored', rows['xg']).sum():+.1f} vs xG"
+                ),
                 "source": "understat",
             }
         except ImportError:

@@ -19,7 +19,15 @@ from shared import football_data
 EVALS_DIR = Path(__file__).resolve().parents[1] / "evals"
 
 
-def scaffold_factual(n: int) -> list[dict]:
+def scaffold_factual(n: int) -> list[dict[str, object]]:
+    """Create review-only factual questions from current standings.
+
+    Args:
+        n: Maximum number of standings rows to use.
+
+    Returns:
+        Draft evaluation records marked for human review.
+    """
     out = []
     standings = football_data.get_standings("PL")
     for i, row in enumerate(standings[:n]):
@@ -37,6 +45,11 @@ def scaffold_factual(n: int) -> list[dict]:
 
 
 def main() -> None:
+    """Write a review-only evaluation scaffold from CLI options.
+
+    Returns:
+        None.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="factual_qa")
     parser.add_argument("--n", type=int, default=10)

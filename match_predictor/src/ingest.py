@@ -39,8 +39,8 @@ RESULT_MAP = {"H": 0, "D": 1, "A": 2}
 
 
 def _download_season(season: str, div: str = "E0") -> "pd.DataFrame":
-    import pandas as pd
     import httpx
+    import pandas as pd
 
     url = FD_URL.format(season=season, div=div)
     resp = httpx.get(url, timeout=60, follow_redirects=True)
@@ -224,7 +224,8 @@ def _load_xg(seasons: list[str]) -> dict[tuple[str, str], dict[str, float]]:
         import soccerdata as sd
     except ImportError:
         logger.warning(
-            "soccerdata is unavailable; xG enrichment is omitted. Install the data extra to enable it."
+            "soccerdata is unavailable; xG enrichment is omitted. "
+            "Install the data extra to enable it."
         )
         return {}
     lookup: dict = {}
