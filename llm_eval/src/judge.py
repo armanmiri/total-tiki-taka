@@ -21,7 +21,7 @@ log = logging.getLogger("football_ai.eval.judge")
 # Five scoring dimensions from the roadmap (max points in parentheses).
 DIMENSIONS = {
     "factual_accuracy": 3,
-    "hallucination_flag": 1,   # 1 == hallucinated (bad); 0 == clean
+    "hallucination_flag": 1,  # 1 == hallucinated (bad); 0 == clean
     "reasoning_quality": 3,
     "uncertainty_calibration": 2,
     "instruction_following": 2,
@@ -41,8 +41,7 @@ _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 
 def _neutral() -> dict:
-    return {**{k: 0 for k in DIMENSIONS}, "rationale": "judge-parse-failed",
-            "_parse_ok": False}
+    return {**{k: None for k in DIMENSIONS}, "rationale": "judge-parse-failed", "_parse_ok": False}
 
 
 def _parse(text: str) -> dict:
@@ -55,10 +54,14 @@ def _parse(text: str) -> dict:
         return _neutral()
     out = {}
     for dim, maxv in DIMENSIONS.items():
+        raw_score = data.get(dim)
+        if raw_score is None:
+            out[dim] = None
+            continue
         try:
-            out[dim] = max(0, min(int(data.get(dim, 0)), maxv))
+            out[dim] = max(0, min(int(raw_score), maxv))
         except (TypeError, ValueError):
-            out[dim] = 0
+            out[dim] = None
     out["rationale"] = str(data.get("rationale", ""))[:500]
     out["_parse_ok"] = True
     return out
@@ -73,12 +76,23 @@ def _judge_prompt(question: str, expected, answer: str) -> str:
     )
 
 
-def judge_one(record: dict, judge_model: str | None = None,
-              mock: bool | None = None, trace=None) -> dict:
+def judge_one(
+    record: dict, judge_model: str | None = None, mock: bool | None = None, trace=None
+) -> dict:
+    """Score one model response across the configured judge dimensions.
+
+    Args:
+        record: Evaluation record containing question and answer fields.
+        judge_model: Optional judge model identifier.
+        mock: Force deterministic offline responses when true.
+        trace: Optional observability trace.
+
+    Returns:
+        Parsed scores, rationale, and parse status.
+    """
     llm = get_llm(model=judge_model, mock=mock)
     prompt = _judge_prompt(record["question"], record.get("expected"), record["answer"])
-    result = llm.generate(prompt, system=JUDGE_SYSTEM, temperature=0.0,
-                          max_tokens=300, trace=trace)
+    result = llm.generate(prompt, system=JUDGE_SYSTEM, temperature=0.0, max_tokens=300, trace=trace)
     scores = _parse(result.text)
 
     if trace is not None:
@@ -86,6 +100,6 @@ def judge_one(record: dict, judge_model: str | None = None,
             if dim in DIMENSIONS:
                 try:
                     trace.score(name=f"judge.{dim}", value=float(val))
-                except Exception:  # pragma: no cover
-                    pass
+                except Exception:  # pragma: no cover - instrumentation cannot break scoring
+                    log.debug("Judge score was not recorded", exc_info=True)
     return scores

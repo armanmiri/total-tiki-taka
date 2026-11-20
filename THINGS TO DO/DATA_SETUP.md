@@ -252,7 +252,9 @@ if errors:
 print("\n=== ODDS COLUMNS AVAILABLE ===")
 try:
     df = pd.read_csv("data/raw/pl_results/2023-24.csv")
-    odds_cols = [c for c in df.columns if any(x in c for x in ['B365', 'BW', 'IW', 'PS', 'WH', 'VC', 'Odd'])]
+    odds_cols = [
+        c for c in df.columns if any(x in c for x in ["B365", "BW", "IW", "PS", "WH", "VC", "Odd"])
+    ]
     print(f"Bookmaker odds columns: {odds_cols}")
 except:
     pass

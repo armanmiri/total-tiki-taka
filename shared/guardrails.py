@@ -22,12 +22,25 @@ from shared.security import scan_output
 
 @dataclass
 class GuardResult:
+    """Describe whether generated output passed configured guardrails.
+
+    Attributes:
+        allowed: Whether the output is allowed.
+        violations: Names of detected violations.
+        backend: Backend that produced the result.
+    """
+
     allowed: bool
     violations: list[str] = field(default_factory=list)
     backend: str = "builtin"
 
 
 def backends_available() -> dict[str, bool]:
+    """Return availability flags for optional guardrail backends.
+
+    Returns:
+        A mapping from backend name to availability.
+    """
     return {
         "guardrails_ai": importlib.util.find_spec("guardrails") is not None,
         "nemoguardrails": importlib.util.find_spec("nemoguardrails") is not None,
@@ -51,6 +64,8 @@ def check_output(text: str) -> GuardResult:
 
 
 class GuardrailViolation(RuntimeError):
+    """Signal that generated output failed a guardrail."""
+
     pass
 
 

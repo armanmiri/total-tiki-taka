@@ -27,9 +27,12 @@ def _softmax(xs: list[float]) -> list[float]:
 
 
 def _heuristic(f: MatchFeatures) -> dict:
-    """ELO + xG + home-advantage logits -> 3-class softmax."""
+    """Build fallback probabilities, omitting unavailable features from strength."""
     home_adv = 0.25
-    strength = (f.elo_diff / 200.0) + (f.home_xg_diff - f.away_xg_diff) / 30.0 + home_adv
+    elo_diff = f.elo_diff if f.elo_diff is not None else 0.0
+    home_xg_diff = f.home_xg_diff if f.home_xg_diff is not None else 0.0
+    away_xg_diff = f.away_xg_diff if f.away_xg_diff is not None else 0.0
+    strength = (elo_diff / 200.0) + (home_xg_diff - away_xg_diff) / 30.0 + home_adv
     home_logit = strength
     away_logit = -strength
     draw_logit = 0.30 - abs(strength) * 0.5  # draws likelier when teams are even
@@ -41,17 +44,38 @@ def _model_predict(model, f: MatchFeatures) -> dict:
     import numpy as np
 
     proba = model.predict_proba(np.array([f.vector()]))[0]
-    return {"home": round(float(proba[0]), 3),
-            "draw": round(float(proba[1]), 3),
-            "away": round(float(proba[2]), 3)}
+    return {
+        "home": round(float(proba[0]), 3),
+        "draw": round(float(proba[1]), 3),
+        "away": round(float(proba[2]), 3),
+    }
 
 
-def predict(home_team: str, away_team: str, matchday: int | None = None,
-            fixture_id: int | None = None, with_briefing: bool = True) -> dict:
+def predict(
+    home_team: str,
+    away_team: str,
+    matchday: int | None = None,
+    fixture_id: int | None = None,
+    with_briefing: bool = True,
+) -> dict:
+    """Predict home, draw, and away probabilities for a football match.
+
+    Args:
+        home_team: Home team name.
+        away_team: Away team name.
+        matchday: Optional matchday number.
+        fixture_id: Optional fixture identifier for odds data.
+        with_briefing: Whether to generate a natural-language briefing.
+
+    Returns:
+        Prediction probabilities, model source, feature values, and optional
+        briefing text.
+    """
     f = build_match_features(home_team, away_team, matchday, fixture_id)
 
-    with trace("predict_match", tags=["match-predictor"],
-               metadata={"home": home_team, "away": away_team}) as t:
+    with trace(
+        "predict_match", tags=["match-predictor"], metadata={"home": home_team, "away": away_team}
+    ) as t:
         if MODEL_PATH.exists():
             with open(MODEL_PATH, "rb") as fh:
                 model = pickle.load(fh)
@@ -62,12 +86,17 @@ def predict(home_team: str, away_team: str, matchday: int | None = None,
             source = "heuristic-fallback"
 
         result = {
-            "home_team": home_team, "away_team": away_team, "matchday": matchday,
-            "prediction": probs, "model": source, "features": f.__dict__,
+            "home_team": home_team,
+            "away_team": away_team,
+            "matchday": matchday,
+            "prediction": probs,
+            "model": source,
+            "features": f.__dict__,
         }
 
         if with_briefing:
             from match_predictor.src.llm_briefing import generate_briefing
+
             result["briefing"] = generate_briefing(home_team, away_team, probs, f, trace=t)
 
         t.score(name="confidence", value=max(probs.values()))

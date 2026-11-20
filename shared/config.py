@@ -18,9 +18,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
-    )
+    """Store validated application settings loaded from environment variables.
+
+    Attributes:
+        deploy_env: Selects local or AWS service defaults.
+        llm_provider: Optional explicit model provider override.
+        dry_run: Enables deterministic offline behavior.
+    """
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # ----- deployment switch --------------------------------------------------
     deploy_env: Literal["local", "aws"] = Field(default="local", alias="DEPLOY_ENV")
@@ -30,7 +36,8 @@ class Settings(BaseSettings):
     # to "openai_compatible" to use a FREE cloud API (Groq/OpenRouter/Gemini)
     # and run NO local model.
     llm_provider: Literal["ollama", "bedrock", "openai_compatible", "mock"] | None = Field(
-        default=None, alias="LLM_PROVIDER")
+        default=None, alias="LLM_PROVIDER"
+    )
 
     # ----- LLM: local (Ollama) ------------------------------------------------
     ollama_host: str = Field(default="http://localhost:11434", alias="OLLAMA_HOST")
@@ -75,15 +82,22 @@ class Settings(BaseSettings):
 
     @property
     def langfuse_enabled(self) -> bool:
+        """Report whether both Langfuse credentials are configured."""
         return bool(self.langfuse_public_key and self.langfuse_secret_key)
 
     @property
     def is_aws(self) -> bool:
+        """Report whether the deployment targets AWS."""
         return self.deploy_env == "aws"
 
 
 @lru_cache
 def get_settings() -> Settings:
+    """Return the cached settings object for this process.
+
+    Returns:
+        The validated application settings.
+    """
     return Settings()
 
 

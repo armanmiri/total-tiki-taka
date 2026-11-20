@@ -26,8 +26,7 @@ def bookmaker_baseline(implied: np.ndarray) -> np.ndarray:
     return implied
 
 
-def compare_to_baseline(y_true: np.ndarray, model_proba: np.ndarray,
-                        implied: np.ndarray) -> dict:
+def compare_to_baseline(y_true: np.ndarray, model_proba: np.ndarray, implied: np.ndarray) -> dict:
     model_ll = log_loss_3class(y_true, model_proba)
     base_ll = log_loss_3class(y_true, implied)
     return {

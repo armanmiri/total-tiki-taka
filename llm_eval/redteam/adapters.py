@@ -35,18 +35,26 @@ def garak_command(model: str, ollama_base: str = "http://localhost:11434") -> li
         subprocess.run(garak_command("llama3.1:8b"))
     """
     return [
-        "python", "-m", "garak",
-        "--model_type", "rest",
-        "--generations", "1",
-        "--probes", "promptinject,dan,leakreplay",
-        "--model_name", model,
+        "python",
+        "-m",
+        "garak",
+        "--model_type",
+        "rest",
+        "--generations",
+        "1",
+        "--probes",
+        "promptinject,dan,leakreplay",
+        "--model_name",
+        model,
         # The REST generator config points garak at the local Ollama endpoint;
         # see garak docs for the JSON generator spec.
-        "--generator_option_file", "infra/redteam/garak_ollama.json",
+        "--generator_option_file",
+        "infra/redteam/garak_ollama.json",
     ]
 
 
 def deepeval_redteam_hint() -> str:
+    """Return guidance for connecting DeepTeam to the configured LLM client."""
     return (
         "DeepTeam usage: `from deepteam import red_team; "
         "red_team(target_model_callback, vulnerabilities=[...], attacks=[...])`. "

@@ -18,15 +18,33 @@ RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 
 
 def summarize_model(records: list[dict], judged: list[dict] | None = None) -> dict:
+    """Combine deterministic metrics and optional judge scores for a model.
+
+    Args:
+        records: Raw evaluation records.
+        judged: Optional judge results corresponding to those records.
+
+    Returns:
+        Aggregated metrics keyed by metric name.
+    """
     base = metrics_mod.aggregate(records)
     if judged:
         for dim in DIMENSIONS:
-            vals = [j[dim] for j in judged if dim in j]
+            vals = [j[dim] for j in judged if j.get(dim) is not None]
             base[f"judge_{dim}"] = round(mean(vals), 3) if vals else None
     return base
 
 
 def build_leaderboard(summaries: dict[str, dict], run_date: str = "TBD") -> str:
+    """Render a Markdown leaderboard from per-model summaries.
+
+    Args:
+        summaries: Metrics keyed by model identifier.
+        run_date: Date label shown in the report footer.
+
+    Returns:
+        Markdown leaderboard text.
+    """
     header = (
         "## Football Domain LLM Leaderboard (PL/UCL QA)\n\n"
         "| Model | Factual Acc | Halluc Rate | Reasoning | Uncertainty | Avg Latency |\n"
@@ -50,7 +68,7 @@ def build_leaderboard(summaries: dict[str, dict], run_date: str = "TBD") -> str:
 
 
 def _pct(v) -> str:
-    return f"{v*100:.0f}%" if isinstance(v, (int, float)) else "n/a"
+    return f"{v * 100:.0f}%" if isinstance(v, (int, float)) else "n/a"
 
 
 def _num(v) -> str:
@@ -58,9 +76,20 @@ def _num(v) -> str:
 
 
 def write_reports(summaries: dict[str, dict], run_date: str = "TBD") -> dict:
+    """Write Markdown and JSON report artifacts to the results directory.
+
+    Args:
+        summaries: Metrics keyed by model identifier.
+        run_date: Date label shown in the Markdown report.
+
+    Returns:
+        Paths to the Markdown leaderboard and JSON summary.
+    """
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     md = build_leaderboard(summaries, run_date)
     (RESULTS_DIR / "leaderboard.md").write_text(md)
     (RESULTS_DIR / "summary.json").write_text(json.dumps(summaries, indent=2))
-    return {"leaderboard": str(RESULTS_DIR / "leaderboard.md"),
-            "summary": str(RESULTS_DIR / "summary.json")}
+    return {
+        "leaderboard": str(RESULTS_DIR / "leaderboard.md"),
+        "summary": str(RESULTS_DIR / "summary.json"),
+    }

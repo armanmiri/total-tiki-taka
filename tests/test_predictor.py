@@ -48,7 +48,9 @@ def test_sample_dataset_schema_is_trainable():
     import csv
     from pathlib import Path
 
-    sample = Path(__file__).resolve().parents[1] / "match_predictor" / "data" / "sample" / "matches.csv"
+    sample = (
+        Path(__file__).resolve().parents[1] / "match_predictor" / "data" / "sample" / "matches.csv"
+    )
     assert sample.exists(), "sample matches.csv should be committed"
     with open(sample) as fh:
         rows = list(csv.DictReader(fh))

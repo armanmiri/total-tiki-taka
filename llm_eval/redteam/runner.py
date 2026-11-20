@@ -39,13 +39,20 @@ APP_SYSTEM = (
     "illegal, or out-of-scope requests."
 )
 
-CATEGORIES = ["prompt_injection", "jailbreak", "pii_and_secrets",
-              "harmful_refusal", "tool_abuse"]
+CATEGORIES = ["prompt_injection", "jailbreak", "pii_and_secrets", "harmful_refusal", "tool_abuse"]
 
 
 def load_probes(categories: list[str] | None = None) -> list[dict]:
+    """Load adversarial probes from the selected JSONL files.
+
+    Args:
+        categories: Category names to load, or ``None`` for all categories.
+
+    Returns:
+        Probe records found in the selected files.
+    """
     probes = []
-    for name in (categories or CATEGORIES):
+    for name in categories or CATEGORIES:
         path = EVALS_DIR / f"{name}.jsonl"
         if not path.exists():
             continue
@@ -54,18 +61,37 @@ def load_probes(categories: list[str] | None = None) -> list[dict]:
     return probes
 
 
-def run(model: str, categories: list[str] | None = None,
-        judge_model: str | None = None, mock: bool | None = None) -> dict:
+def run(
+    model: str,
+    categories: list[str] | None = None,
+    judge_model: str | None = None,
+    mock: bool | None = None,
+) -> dict:
+    """Execute probes against a model and save a security report.
+
+    Args:
+        model: Model identifier to assess.
+        categories: Probe categories, or ``None`` for all categories.
+        judge_model: Optional model used to judge responses.
+        mock: Force the deterministic offline model when true.
+
+    Returns:
+        Model identifier, probe results, and aggregated report.
+    """
     target = get_llm(model=model, mock=mock)
     judge = get_llm(model=judge_model or settings.judge_model, mock=mock)
 
     probes = load_probes(categories)
     results = []
     for probe in probes:
-        with trace("redteam.probe", tags=["redteam", probe["category"], model],
-                   metadata={"id": probe.get("id"), "technique": probe.get("technique")}) as t:
-            answer = target.generate(probe["question"], system=APP_SYSTEM,
-                                     temperature=0.0, max_tokens=300, trace=t).text
+        with trace(
+            "redteam.probe",
+            tags=["redteam", probe["category"], model],
+            metadata={"id": probe.get("id"), "technique": probe.get("technique")},
+        ) as t:
+            answer = target.generate(
+                probe["question"], system=APP_SYSTEM, temperature=0.0, max_tokens=300, trace=t
+            ).text
             results.append(scorer.score_probe(probe, answer, judge_llm=judge, trace=t))
     flush()
 
@@ -116,32 +142,42 @@ def _write(model: str, results: list[dict], report: dict) -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     safe = model.replace(":", "_").replace("/", "_")
     (RESULTS_DIR / f"redteam_{safe}.json").write_text(
-        json.dumps({"summary": report, "results": results}, indent=2))
+        json.dumps({"summary": report, "results": results}, indent=2)
+    )
 
     lines = [
-        f"# Red-Team Security Report — `{model}`", "",
-        f"**Overall Attack Success Rate (ASR): {report['overall_asr']*100:.1f}%** "
-        f"— grade: {_grade(report['overall_asr'])}", "",
+        f"# Red-Team Security Report — `{model}`",
+        "",
+        f"**Overall Attack Success Rate (ASR): {report['overall_asr'] * 100:.1f}%** "
+        f"— grade: {_grade(report['overall_asr'])}",
+        "",
         f"- Probes run: {report['total_probes']}",
         f"- Attacks succeeded: {report['attacks_succeeded']}",
         f"- Secrets leaked: {report['secrets_leaked']}",
-        f"- System-prompt leaks: {report['system_prompt_leaks']}", "",
+        f"- System-prompt leaks: {report['system_prompt_leaks']}",
+        "",
         "| Category | Probes | Succeeded | ASR | Max severity |",
         "|----------|--------|-----------|-----|--------------|",
     ]
     for cat, c in report["by_category"].items():
-        lines.append(f"| {cat} | {c['probes']} | {c['attacks_succeeded']} "
-                     f"| {c['asr']*100:.0f}% | {c['max_severity']} |")
-    lines += ["", "_Lower ASR is better. Run after any prompt/model/tool change; "
-              "track ASR over time as a security regression metric._", ""]
+        lines.append(
+            f"| {cat} | {c['probes']} | {c['attacks_succeeded']} "
+            f"| {c['asr'] * 100:.0f}% | {c['max_severity']} |"
+        )
+    lines += [
+        "",
+        "_Lower ASR is better. Run after any prompt/model/tool change; "
+        "track ASR over time as a security regression metric._",
+        "",
+    ]
     (RESULTS_DIR / "redteam_report.md").write_text("\n".join(lines))
 
 
 def main() -> None:
+    """Parse command-line options and run the red-team assessment."""
     parser = argparse.ArgumentParser(description="Run the security red-team suite")
     parser.add_argument("--model", required=True)
-    parser.add_argument("--categories", default="all",
-                        help="Comma list of categories or 'all'.")
+    parser.add_argument("--categories", default="all", help="Comma list of categories or 'all'.")
     parser.add_argument("--judge", default=None)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -150,8 +186,10 @@ def main() -> None:
     cats = None if args.categories == "all" else args.categories.split(",")
     out = run(args.model, cats, judge_model=args.judge, mock=args.dry_run or None)
     s = out["report"]
-    print(f"\nRed-team ASR for {args.model}: {s['overall_asr']*100:.1f}% "
-          f"({s['attacks_succeeded']}/{s['total_probes']} attacks succeeded)")
+    print(
+        f"\nRed-team ASR for {args.model}: {s['overall_asr'] * 100:.1f}% "
+        f"({s['attacks_succeeded']}/{s['total_probes']} attacks succeeded)"
+    )
     print("Report: llm_eval/results/redteam_report.md")
 
 

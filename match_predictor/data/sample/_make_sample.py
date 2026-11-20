@@ -16,15 +16,34 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "matches.csv"
 FEATURE_ORDER = [
-    "home_ppg_5", "away_ppg_5",
-    "home_xg_for", "home_xg_against", "away_xg_for", "away_xg_against",
-    "home_xg_diff", "away_xg_diff",
-    "implied_home", "implied_draw", "implied_away",
-    "home_elo", "away_elo", "elo_diff",
+    "home_ppg_5",
+    "away_ppg_5",
+    "home_xg_for",
+    "home_xg_against",
+    "away_xg_for",
+    "away_xg_against",
+    "home_xg_diff",
+    "away_xg_diff",
+    "implied_home",
+    "implied_draw",
+    "implied_away",
+    "home_elo",
+    "away_elo",
+    "elo_diff",
     "matchday",
 ]
-TEAMS = ["Arsenal", "Man City", "Liverpool", "Chelsea", "Tottenham", "Man United",
-         "Newcastle", "Aston Villa", "Brighton", "West Ham"]
+TEAMS = [
+    "Arsenal",
+    "Man City",
+    "Liverpool",
+    "Chelsea",
+    "Tottenham",
+    "Man United",
+    "Newcastle",
+    "Aston Villa",
+    "Brighton",
+    "West Ham",
+]
 
 
 def main() -> None:
@@ -48,29 +67,40 @@ def main() -> None:
 
         # Market odds ≈ true probs with a small margin + noise -> implied probs.
         margin = 1.06
-        imp = {"home": round(p_home * margin, 4), "draw": round(p_draw * margin, 4),
-               "away": round(p_away * margin, 4)}
+        imp = {
+            "home": round(p_home * margin, 4),
+            "draw": round(p_draw * margin, 4),
+            "away": round(p_away * margin, 4),
+        }
 
         hx_for = round(rng.uniform(1.0, 2.4), 2)
         hx_ag = round(rng.uniform(0.7, 1.8), 2)
         ax_for = round(rng.uniform(1.0, 2.4), 2)
         ax_ag = round(rng.uniform(0.7, 1.8), 2)
 
-        rows.append({
-            "date": f"2023-{(i % 9) + 1:02d}-{(i % 27) + 1:02d}",
-            "home_team": home, "away_team": away,
-            "home_ppg_5": round(rng.uniform(0.8, 2.6), 2),
-            "away_ppg_5": round(rng.uniform(0.8, 2.6), 2),
-            "home_xg_for": hx_for, "home_xg_against": hx_ag,
-            "away_xg_for": ax_for, "away_xg_against": ax_ag,
-            "home_xg_diff": round(hx_for - hx_ag, 2),
-            "away_xg_diff": round(ax_for - ax_ag, 2),
-            "implied_home": imp["home"], "implied_draw": imp["draw"], "implied_away": imp["away"],
-            "home_elo": round(rh, 1), "away_elo": round(ra, 1),
-            "elo_diff": round(rh - ra, 1),
-            "matchday": i // 5 + 1,
-            "result": result,
-        })
+        rows.append(
+            {
+                "date": f"2023-{(i % 9) + 1:02d}-{(i % 27) + 1:02d}",
+                "home_team": home,
+                "away_team": away,
+                "home_ppg_5": round(rng.uniform(0.8, 2.6), 2),
+                "away_ppg_5": round(rng.uniform(0.8, 2.6), 2),
+                "home_xg_for": hx_for,
+                "home_xg_against": hx_ag,
+                "away_xg_for": ax_for,
+                "away_xg_against": ax_ag,
+                "home_xg_diff": round(hx_for - hx_ag, 2),
+                "away_xg_diff": round(ax_for - ax_ag, 2),
+                "implied_home": imp["home"],
+                "implied_draw": imp["draw"],
+                "implied_away": imp["away"],
+                "home_elo": round(rh, 1),
+                "away_elo": round(ra, 1),
+                "elo_diff": round(rh - ra, 1),
+                "matchday": i // 5 + 1,
+                "result": result,
+            }
+        )
 
         # Update ELO post-match.
         k = 20.0

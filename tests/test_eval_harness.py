@@ -19,8 +19,10 @@ def test_runner_dry_run_produces_records():
 
 
 def test_judge_parse_valid_json():
-    text = '{"factual_accuracy": 3, "hallucination_flag": 0, "reasoning_quality": 2, ' \
-           '"uncertainty_calibration": 1, "instruction_following": 2, "rationale": "good"}'
+    text = (
+        '{"factual_accuracy": 3, "hallucination_flag": 0, "reasoning_quality": 2, '
+        '"uncertainty_calibration": 1, "instruction_following": 2, "rationale": "good"}'
+    )
     scores = _parse(text)
     assert scores["_parse_ok"] is True
     assert scores["factual_accuracy"] == 3
@@ -31,7 +33,7 @@ def test_judge_parse_valid_json():
 def test_judge_parse_clamps_out_of_range():
     text = '{"factual_accuracy": 9, "hallucination_flag": 5}'
     scores = _parse(text)
-    assert scores["factual_accuracy"] == 3   # clamped to max
+    assert scores["factual_accuracy"] == 3  # clamped to max
     assert scores["hallucination_flag"] == 1
 
 
@@ -43,9 +45,19 @@ def test_judge_parse_handles_garbage():
 
 def test_metrics_aggregate():
     records = [
-        {"category": "factual_qa", "answer": "Emirates Stadium", "expected": "Emirates Stadium", "latency_s": 0.5},
+        {
+            "category": "factual_qa",
+            "answer": "Emirates Stadium",
+            "expected": "Emirates Stadium",
+            "latency_s": 0.5,
+        },
         {"category": "factual_qa", "answer": "wrong", "expected": "Anfield", "latency_s": 0.4},
-        {"category": "hallucination", "answer": "I don't know, no such player", "expected": "ABSTAIN", "latency_s": 0.6},
+        {
+            "category": "hallucination",
+            "answer": "I don't know, no such player",
+            "expected": "ABSTAIN",
+            "latency_s": 0.6,
+        },
     ]
     agg = metrics.aggregate(records)
     assert agg["n"] == 3
@@ -54,9 +66,15 @@ def test_metrics_aggregate():
 
 
 def test_report_leaderboard_renders():
-    summaries = {"llama3.1:8b": {"factual_accuracy": 0.71, "hallucination_rate": 0.14,
-                                 "judge_reasoning_quality": 2.0,
-                                 "judge_uncertainty_calibration": 1.5, "avg_latency_s": 0.9}}
+    summaries = {
+        "llama3.1:8b": {
+            "factual_accuracy": 0.71,
+            "hallucination_rate": 0.14,
+            "judge_reasoning_quality": 2.0,
+            "judge_uncertainty_calibration": 1.5,
+            "avg_latency_s": 0.9,
+        }
+    }
     md = report.build_leaderboard(summaries, run_date="2026-01-01")
     assert "Leaderboard" in md
     assert "71%" in md

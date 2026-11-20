@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
+from collections.abc import Iterator
 from typing import Any
 
 from shared import logsink
@@ -62,66 +63,121 @@ class _Generation:
         self._tags = tags
 
     def end(self, *, output: Any = None, **kwargs: Any) -> None:
-        logsink.emit("generation", self._name,
-                     tags=self._tags,
-                     data={"trace": self._trace_name,
-                           "output": (str(output)[:2000] if output is not None else None),
-                           **{k: str(v)[:500] for k, v in kwargs.items()}})
+        """Finish the generation and record its output in available sinks.
+
+        Args:
+            output: Generated text or other provider output.
+            **kwargs: Additional provider-specific generation metadata.
+        """
+        logsink.emit(
+            "generation",
+            self._name,
+            tags=self._tags,
+            data={
+                "trace": self._trace_name,
+                "output": (str(output)[:2000] if output is not None else None),
+                **{k: str(v)[:500] for k, v in kwargs.items()},
+            },
+        )
         if self._lf_gen is not None:
             try:
                 self._lf_gen.end(output=output, **kwargs)
             except Exception:  # pragma: no cover
-                pass
+                log.debug("Langfuse generation close failed", exc_info=True)
 
 
 class _Trace:
     """Unified trace handle: writes to logsink always, Langfuse when present."""
 
-    def __init__(self, name: str, lf_trace, tags: list[str] | None,
-                 metadata: dict | None):
+    def __init__(self, name: str, lf_trace, tags: list[str] | None, metadata: dict | None):
         self.name = name
         self._lf_trace = lf_trace
         self._tags = tags or []
         logsink.emit("trace", name, tags=self._tags, data={"metadata": metadata or {}})
 
-    def generation(self, *, name: str, model: str | None = None,
-                   input: Any = None, **kwargs: Any) -> _Generation:
-        logsink.emit("generation_start", name, tags=self._tags,
-                     data={"trace": self.name, "model": model,
-                           "input": (str(input)[:2000] if input is not None else None)})
+    def generation(
+        self, *, name: str, model: str | None = None, input: Any = None, **kwargs: Any
+    ) -> _Generation:
+        """Start a generation span associated with this trace.
+
+        Args:
+            name: Name of the model operation.
+            model: Optional model identifier.
+            input: Optional prompt or input payload.
+            **kwargs: Provider-specific span metadata.
+
+        Returns:
+            A handle used to finish and record the generation.
+        """
+        logsink.emit(
+            "generation_start",
+            name,
+            tags=self._tags,
+            data={
+                "trace": self.name,
+                "model": model,
+                "input": (str(input)[:2000] if input is not None else None),
+            },
+        )
         lf_gen = None
         if self._lf_trace is not None:
             try:
-                lf_gen = self._lf_trace.generation(name=name, model=model,
-                                                   input=input, **kwargs)
+                lf_gen = self._lf_trace.generation(name=name, model=model, input=input, **kwargs)
             except Exception:  # pragma: no cover
+                log.debug("Langfuse generation start failed", exc_info=True)
                 lf_gen = None
         return _Generation(self.name, name, lf_gen, self._tags)
 
     def score(self, *, name: str, value: float, comment: str | None = None) -> None:
-        logsink.emit("score", name, tags=self._tags,
-                     data={"trace": self.name, "value": value, "comment": comment})
+        """Record a numeric evaluation score on this trace.
+
+        Args:
+            name: Score name.
+            value: Numeric score value.
+            comment: Optional explanation.
+        """
+        logsink.emit(
+            "score",
+            name,
+            tags=self._tags,
+            data={"trace": self.name, "value": value, "comment": comment},
+        )
         if self._lf_trace is not None:
             try:
                 self._lf_trace.score(name=name, value=value, comment=comment)
             except Exception:  # pragma: no cover
-                pass
+                log.debug("Langfuse score recording failed", exc_info=True)
 
     def update(self, **kwargs: Any) -> None:
+        """Update the underlying Langfuse trace when available.
+
+        Args:
+            **kwargs: Trace fields accepted by the configured Langfuse client.
+        """
         if self._lf_trace is not None:
             try:
                 self._lf_trace.update(**kwargs)
             except Exception:  # pragma: no cover
-                pass
+                log.debug("Langfuse trace update failed", exc_info=True)
 
     def end(self, **kwargs: Any) -> None:
+        """Finish the Langfuse trace when an active trace exists.
+
+        Args:
+            **kwargs: Trace fields accepted by the configured Langfuse client.
+        """
         # Traces don't need an explicit end; kept for API symmetry.
         ...
 
 
 @contextmanager
-def trace(name: str, *, user_id: str | None = None, metadata: dict | None = None,
-          tags: list[str] | None = None):
+def trace(
+    name: str,
+    *,
+    user_id: str | None = None,
+    metadata: dict | None = None,
+    tags: list[str] | None = None,
+) -> Iterator[_Trace]:
     """Open a trace scope. Yields a handle exposing ``.generation()`` and
     ``.score()``. Always safe to use — logs locally, and to Langfuse when on.
 
@@ -137,9 +193,9 @@ def trace(name: str, *, user_id: str | None = None, metadata: dict | None = None
     lf_trace = None
     if client is not None:
         try:
-            lf_trace = client.trace(name=name, user_id=user_id,
-                                    metadata=metadata, tags=tags)
+            lf_trace = client.trace(name=name, user_id=user_id, metadata=metadata, tags=tags)
         except Exception:  # pragma: no cover
+            log.debug("Langfuse trace creation failed", exc_info=True)
             lf_trace = None
     try:
         yield _Trace(name, lf_trace, tags, metadata)
@@ -148,7 +204,7 @@ def trace(name: str, *, user_id: str | None = None, metadata: dict | None = None
             try:
                 client.flush()
             except Exception:  # pragma: no cover
-                pass
+                log.debug("Langfuse flush failed", exc_info=True)
 
 
 def flush() -> None:
@@ -158,4 +214,4 @@ def flush() -> None:
         try:
             client.flush()
         except Exception:  # pragma: no cover
-            pass
+            log.debug("Langfuse flush failed", exc_info=True)

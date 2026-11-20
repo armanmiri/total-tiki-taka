@@ -34,6 +34,14 @@ def _read_text(path: Path) -> str | None:
 
 
 def _read_json(path: Path):
+    """Read a JSON file, returning ``None`` when it is unavailable or invalid.
+
+    Args:
+        path: File to parse.
+
+    Returns:
+        The decoded JSON value, or ``None`` when reading or parsing fails.
+    """
     try:
         return json.loads(path.read_text())
     except Exception:
@@ -73,8 +81,10 @@ def _sample_events() -> list[dict]:
 
 @app.get("/api/summary")
 def summary() -> JSONResponse:
+    """Return runtime configuration, logsink statistics, and integrations."""
     try:
         from llm_eval.integrations import available as integ_available
+
         integrations = integ_available()
     except Exception:
         integrations = {}
@@ -86,19 +96,30 @@ def summary() -> JSONResponse:
         for e in ev:
             by[e.get("type", "?")] = by.get(e.get("type", "?"), 0) + 1
         stats = {"total": len(ev), "by_type": by}
-    return JSONResponse({
-        "deploy_env": settings.deploy_env,
-        "langfuse_enabled": settings.langfuse_enabled,
-        "langfuse_host": settings.langfuse_host,
-        "log_dir": str(settings.log_dir),
-        "log_stats": stats,
-        "sample_mode": sample_mode,
-        "integrations": integrations,
-    })
+    return JSONResponse(
+        {
+            "deploy_env": settings.deploy_env,
+            "langfuse_enabled": settings.langfuse_enabled,
+            "langfuse_host": settings.langfuse_host,
+            "log_dir": str(settings.log_dir),
+            "log_stats": stats,
+            "sample_mode": sample_mode,
+            "integrations": integrations,
+        }
+    )
 
 
 @app.get("/api/events")
 def events(limit: int = 200, type: str | None = None) -> JSONResponse:
+    """Return recent live events or bundled sample events.
+
+    Args:
+        limit: Maximum number of events to return.
+        type: Optional event type filter.
+
+    Returns:
+        The selected event records as JSON.
+    """
     live = logsink.read_recent(limit=limit, event_type=type)
     if live:
         return JSONResponse(live)
@@ -110,6 +131,7 @@ def events(limit: int = 200, type: str | None = None) -> JSONResponse:
 
 @app.get("/api/leaderboard")
 def leaderboard() -> JSONResponse:
+    """Return the latest evaluation leaderboard and summary."""
     md = _read_text(RESULTS / "leaderboard.md") or _read_text(SAMPLE / "leaderboard.md")
     summ = _read_json(RESULTS / "summary.json") or _read_json(SAMPLE / "summary.json")
     return JSONResponse({"markdown": md, "summary": summ})
@@ -117,6 +139,7 @@ def leaderboard() -> JSONResponse:
 
 @app.get("/api/redteam")
 def redteam() -> JSONResponse:
+    """Return available red-team reports and the Markdown summary."""
     reports = {}
     for f in RESULTS.glob("redteam_*.json"):
         reports[f.stem] = _read_json(f)
@@ -126,6 +149,7 @@ def redteam() -> JSONResponse:
 
 @app.get("/health")
 def health() -> dict:
+    """Report that the dashboard process is responding."""
     return {"status": "ok", "deploy_env": settings.deploy_env}
 
 

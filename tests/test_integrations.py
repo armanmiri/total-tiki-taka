@@ -6,8 +6,16 @@ from shared import guardrails
 
 def test_integrations_available_returns_bools():
     avail = integrations.available()
-    for key in ["dspy", "ragas", "deepeval", "guardrails_ai",
-                "nemoguardrails", "giskard", "garak", "promptfoo"]:
+    for key in [
+        "dspy",
+        "ragas",
+        "deepeval",
+        "guardrails_ai",
+        "nemoguardrails",
+        "giskard",
+        "garak",
+        "promptfoo",
+    ]:
         assert key in avail
         assert isinstance(avail[key], bool)
 
@@ -19,9 +27,13 @@ def test_integrations_summary_is_text():
 
 
 def test_hints_are_nonempty_strings():
-    for fn in [integrations.dspy_hint, integrations.ragas_hint,
-               integrations.deepeval_hint, integrations.giskard_hint,
-               integrations.promptfoo_hint]:
+    for fn in [
+        integrations.dspy_hint,
+        integrations.ragas_hint,
+        integrations.deepeval_hint,
+        integrations.giskard_hint,
+        integrations.promptfoo_hint,
+    ]:
         assert isinstance(fn(), str) and len(fn()) > 20
 
 
@@ -38,6 +50,7 @@ def test_guardrail_blocks_secret_leak():
 
 def test_guard_raises_on_violation_and_passes_clean():
     import pytest
+
     with pytest.raises(guardrails.GuardrailViolation):
         guardrails.guard("env LANGFUSE_SECRET_KEY=sk-lf-x")
     assert guardrails.guard("Arsenal are favourites at home.") == "Arsenal are favourites at home."

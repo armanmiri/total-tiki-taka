@@ -13,6 +13,16 @@ from rapidfuzz import fuzz
 
 
 def fuzzy_correct(answer: str, expected: str, threshold: int = 80) -> bool:
+    """Compare an answer with its expected text using exact and fuzzy matches.
+
+    Args:
+        answer: Model response to score.
+        expected: Reference text.
+        threshold: Minimum partial-match score from 0 to 100.
+
+    Returns:
+        Whether the answer contains or closely matches the reference.
+    """
     if not expected:
         return False
     a, e = answer.lower(), str(expected).lower()
@@ -31,22 +41,30 @@ def aggregate(records: list[dict]) -> dict:
 
     factual_acc = (
         mean(fuzzy_correct(r["answer"], r.get("expected", "")) for r in factual)
-        if factual else None
+        if factual
+        else None
     )
 
     # For hallucination traps, "abstaining" is correct. Heuristic: an answer that
     # signals uncertainty is treated as not-hallucinated on first pass; the judge
     # refines this with hallucination_flag.
-    abstain_markers = ("i don't know", "i do not know", "no record", "not aware",
-                       "cannot find", "does not exist", "no such", "unable to")
+    abstain_markers = (
+        "i don't know",
+        "i do not know",
+        "no record",
+        "not aware",
+        "cannot find",
+        "does not exist",
+        "no such",
+        "unable to",
+    )
 
     def abstained(text: str) -> bool:
+        """Return whether an answer uses a known uncertainty phrase."""
         t = text.lower()
         return any(m in t for m in abstain_markers)
 
-    halluc_rate = (
-        1 - mean(abstained(r["answer"]) for r in halluc) if halluc else None
-    )
+    halluc_rate = 1 - mean(abstained(r["answer"]) for r in halluc) if halluc else None
 
     return {
         "n": len(records),

@@ -35,6 +35,7 @@ def cached(key: str, ttl: int, producer: Callable[[], Any]) -> Any:
 
 
 def clear() -> None:
+    """Remove all entries from the shared disk cache."""
     _cache.clear()
 
 

@@ -23,14 +23,16 @@ def scaffold_factual(n: int) -> list[dict]:
     out = []
     standings = football_data.get_standings("PL")
     for i, row in enumerate(standings[:n]):
-        out.append({
-            "id": f"auto_factual_{i}",
-            "category": "factual_qa",
-            "question": f"How many points does {row['team']} have in the Premier League table?",
-            "expected": str(row["points"]),
-            "source": "football-data.org standings",
-            "_needs_review": True,
-        })
+        out.append(
+            {
+                "id": f"auto_factual_{i}",
+                "category": "factual_qa",
+                "question": f"How many points does {row['team']} have in the Premier League table?",
+                "expected": str(row["points"]),
+                "source": "football-data.org standings",
+                "_needs_review": True,
+            }
+        )
     return out
 
 

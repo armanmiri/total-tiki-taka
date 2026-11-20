@@ -30,6 +30,14 @@ EVAL_SETS = ["factual_qa", "hallucination", "reasoning"]
 
 
 def load_eval_set(name: str) -> list[dict]:
+    """Load evaluation records from a named JSONL file.
+
+    Args:
+        name: Evaluation set basename, without the ``.jsonl`` suffix.
+
+    Returns:
+        Parsed records, or an empty list when the set is missing.
+    """
     path = EVALS_DIR / f"{name}.jsonl"
     if not path.exists():
         return []
@@ -38,26 +46,53 @@ def load_eval_set(name: str) -> list[dict]:
 
 
 def run(model: str, eval_names: list[str], mock: bool | None = None) -> dict:
+    """Run selected evaluations and save raw model responses.
+
+    Args:
+        model: Model identifier to evaluate.
+        eval_names: Names of the evaluation sets to run.
+        mock: Force deterministic offline responses when true.
+
+    Returns:
+        Model identifier, result count, output path, and records.
+    """
     llm = get_llm(model=model, mock=mock)
     records = []
     for eval_name in eval_names:
         items = load_eval_set(eval_name)
         log.info("Running %d items from %s against %s", len(items), eval_name, model)
         for item in items:
-            with trace(f"eval.{eval_name}", tags=["llm-eval", eval_name, model],
-                       metadata={"qid": item.get("id"), "model": model}) as t:
+            with trace(
+                f"eval.{eval_name}",
+                tags=["llm-eval", eval_name, model],
+                metadata={"qid": item.get("id"), "model": model},
+            ) as t:
                 t0 = time.perf_counter()
-                out = llm.generate(item["question"], system=item.get("system"),
-                                   temperature=0.0, max_tokens=400, trace=t)
+                out = llm.generate(
+                    item["question"],
+                    system=item.get("system"),
+                    temperature=0.0,
+                    max_tokens=400,
+                    trace=t,
+                )
                 latency = time.perf_counter() - t0
-                records.append({
-                    "eval": eval_name, "model": model, "id": item.get("id"),
-                    "category": item.get("category", eval_name),
-                    "question": item["question"], "expected": item.get("expected"),
-                    "answer": out.text, "latency_s": round(latency, 3),
-                    "meta": {k: v for k, v in item.items()
-                             if k not in {"question", "expected", "system"}},
-                })
+                records.append(
+                    {
+                        "eval": eval_name,
+                        "model": model,
+                        "id": item.get("id"),
+                        "category": item.get("category", eval_name),
+                        "question": item["question"],
+                        "expected": item.get("expected"),
+                        "answer": out.text,
+                        "latency_s": round(latency, 3),
+                        "meta": {
+                            k: v
+                            for k, v in item.items()
+                            if k not in {"question", "expected", "system"}
+                        },
+                    }
+                )
     flush()
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -69,6 +104,7 @@ def run(model: str, eval_names: list[str], mock: bool | None = None) -> dict:
 
 
 def main() -> None:
+    """Parse CLI options and run the requested evaluation sets."""
     parser = argparse.ArgumentParser(description="Run LLM evals")
     parser.add_argument("--model", required=True, help="Model under test (Ollama/Bedrock id).")
     parser.add_argument("--evals", default="all", help="Comma list or 'all'.")

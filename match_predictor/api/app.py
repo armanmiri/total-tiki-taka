@@ -20,6 +20,8 @@ app = FastAPI(title="match-predictor", version="0.1.0")
 
 
 class PredictRequest(BaseModel):
+    """Validate fields accepted by the prediction endpoint."""
+
     home_team: str
     away_team: str
     matchday: int | None = None
@@ -29,14 +31,28 @@ class PredictRequest(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "deploy_env": settings.deploy_env,
-            "langfuse": settings.langfuse_enabled}
+    """Return service and runtime configuration health details."""
+    return {
+        "status": "ok",
+        "deploy_env": settings.deploy_env,
+        "langfuse": settings.langfuse_enabled,
+    }
 
 
 @app.post("/predict")
 def predict_endpoint(req: PredictRequest) -> dict:
+    """Generate a match prediction from a validated request.
+
+    Args:
+        req: Validated team names and optional match settings.
+
+    Returns:
+        A prediction payload with model features and an optional briefing.
+    """
     return predict(
-        home_team=req.home_team, away_team=req.away_team,
-        matchday=req.matchday, fixture_id=req.fixture_id,
+        home_team=req.home_team,
+        away_team=req.away_team,
+        matchday=req.matchday,
+        fixture_id=req.fixture_id,
         with_briefing=req.with_briefing,
     )

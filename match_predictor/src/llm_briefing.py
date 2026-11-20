@@ -28,10 +28,20 @@ def _user_prompt(home: str, away: str, probs: dict, f: MatchFeatures) -> str:
     )
 
 
-def generate_briefing(home: str, away: str, probs: dict,
-                      f: MatchFeatures, trace=None) -> str:
+def generate_briefing(home: str, away: str, probs: dict, f: MatchFeatures, trace=None) -> str:
+    """Generate a concise match briefing from model features and probabilities.
+
+    Args:
+        home: Home team name.
+        away: Away team name.
+        probs: Home, draw, and away probability mapping.
+        f: Features used to produce the prediction.
+        trace: Optional observability trace.
+
+    Returns:
+        The generated pre-match briefing.
+    """
     llm = get_llm()
     prompt = _user_prompt(home, away, probs, f)
-    result = llm.generate(prompt, system=SYSTEM, temperature=0.4,
-                          max_tokens=320, trace=trace)
+    result = llm.generate(prompt, system=SYSTEM, temperature=0.4, max_tokens=320, trace=trace)
     return result.text

@@ -37,8 +37,9 @@ def _today_file() -> Path:
     return Path(settings.log_dir) / f"events-{day}.jsonl"
 
 
-def emit(event_type: str, name: str, *, data: dict[str, Any] | None = None,
-         tags: list[str] | None = None) -> None:
+def emit(
+    event_type: str, name: str, *, data: dict[str, Any] | None = None, tags: list[str] | None = None
+) -> None:
     """Append one event to today's JSONL file. Never raises."""
     if not settings.log_sink_enabled:
         return
@@ -62,7 +63,17 @@ def emit(event_type: str, name: str, *, data: dict[str, Any] | None = None,
 
 
 def read_recent(limit: int = 500, event_type: str | None = None) -> list[dict]:
-    """Read the most recent events across all day-files (newest first)."""
+    """Read recent events across daily files, newest first.
+
+    Args:
+        limit: Maximum event count to read.
+        event_type: Optional event type filter.
+
+    Returns:
+        Matching event records. A missing log directory returns an empty list.
+    """
+    if limit <= 0:
+        return []
     log_dir = Path(settings.log_dir)
     if not log_dir.exists():
         return []
@@ -89,7 +100,11 @@ def read_recent(limit: int = 500, event_type: str | None = None) -> list[dict]:
 
 
 def stats() -> dict:
-    """Aggregate counts by event type — used by the dashboard summary."""
+    """Aggregate persisted event counts by type for the dashboard.
+
+    Returns:
+        Total event count and counts grouped by event type.
+    """
     counts: dict[str, int] = {}
     for rec in read_recent(limit=10000):
         counts[rec.get("type", "unknown")] = counts.get(rec.get("type", "unknown"), 0) + 1

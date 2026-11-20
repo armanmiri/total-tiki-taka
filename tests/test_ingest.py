@@ -21,7 +21,7 @@ def test_elo_update_returns_prematch_and_moves_winner_up():
     elo = {"A": 1500.0, "B": 1500.0}
     pre_home, pre_away = ingest._elo_update(elo, "A", "B", 0)  # home win
     assert (pre_home, pre_away) == (1500.0, 1500.0)  # pre-match (no leakage)
-    assert elo["A"] > 1500.0 and elo["B"] < 1500.0   # winner gains, loser loses
+    assert elo["A"] > 1500.0 and elo["B"] < 1500.0  # winner gains, loser loses
 
 
 def test_default_seasons_are_five():

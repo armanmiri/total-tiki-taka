@@ -25,7 +25,7 @@ import importlib.util
 import shutil
 
 _PY_LIBS = {
-    "dspy": "dspy",            # DSPy (import name 'dspy')
+    "dspy": "dspy",  # DSPy (import name 'dspy')
     "ragas": "ragas",
     "deepeval": "deepeval",
     "guardrails_ai": "guardrails",
@@ -37,27 +37,33 @@ _PY_LIBS = {
 
 def available() -> dict[str, bool]:
     """Which integrations are importable / present right now."""
-    out = {name: importlib.util.find_spec(mod) is not None
-           for name, mod in _PY_LIBS.items()}
+    out = {name: importlib.util.find_spec(mod) is not None for name, mod in _PY_LIBS.items()}
     # promptfoo is a Node CLI, detected on PATH rather than importable.
     out["promptfoo"] = shutil.which("promptfoo") is not None
     return out
 
 
 def summary() -> str:
+    """Format the availability of optional integration tools.
+
+    Returns:
+        A human-readable status and installation guide.
+    """
     avail = available()
     lines = ["Open-source integration status:"]
     for name, ok in sorted(avail.items()):
         lines.append(f"  [{'x' if ok else ' '}] {name}")
     lines.append("")
-    lines.append("Install Python extras: pip install \".[eval-ext,redteam,guardrails,optimize]\"")
+    lines.append('Install Python extras: pip install ".[eval-ext,redteam,guardrails,optimize]"')
     lines.append("Install promptfoo:     npm i -g promptfoo")
     return "\n".join(lines)
 
 
 # --- usage hints (kept as text so the repo carries the integration recipes) --
 
+
 def dspy_hint() -> str:
+    """Return usage guidance for the optional DSPy integration."""
     return (
         "DSPy: wrap shared.llm.get_llm().generate as a dspy.LM, then use "
         "dspy.MIPROv2 / BootstrapFewShot to optimize the briefing & judge "
@@ -66,6 +72,7 @@ def dspy_hint() -> str:
 
 
 def ragas_hint() -> str:
+    """Return usage guidance for the optional RAGAS integration."""
     return (
         "RAGAS: evaluate MCP tool-grounded answers (faithfulness, answer "
         "relevancy, context precision) by treating tool outputs as the "
@@ -74,6 +81,7 @@ def ragas_hint() -> str:
 
 
 def deepeval_hint() -> str:
+    """Return usage guidance for the optional DeepEval integration."""
     return (
         "DeepEval: write assertion-style tests, e.g. assert_test(LLMTestCase(...), "
         "[AnswerRelevancyMetric(), HallucinationMetric()]). Reuse our eval JSONL "
@@ -82,6 +90,7 @@ def deepeval_hint() -> str:
 
 
 def giskard_hint() -> str:
+    """Return usage guidance for the optional Giskard integration."""
     return (
         "Giskard: giskard.scan(model) over a wrapped predict function to "
         "auto-detect robustness/bias/injection issues; export the report next "
@@ -90,6 +99,7 @@ def giskard_hint() -> str:
 
 
 def promptfoo_hint() -> str:
+    """Return usage guidance for the optional promptfoo integration."""
     return (
         "promptfoo: declarative redteam/eval in CI via promptfooconfig.yaml; "
         "point its provider at the local Ollama endpoint and reuse our probes."

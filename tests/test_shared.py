@@ -52,6 +52,7 @@ def test_provider_override_selects_openai_compatible(monkeypatch):
     # With dry_run off and LLM_PROVIDER=openai_compatible, get_llm returns the
     # cloud client (the 'no local' free option) — constructed without network.
     from shared.config import settings
+
     monkeypatch.setattr(settings, "dry_run", False, raising=False)
     monkeypatch.setattr(settings, "llm_provider", "openai_compatible", raising=False)
     client = get_llm(model="llama-3.1-8b-instant")
@@ -61,6 +62,7 @@ def test_provider_override_selects_openai_compatible(monkeypatch):
 
 def test_provider_defaults_to_ollama_when_local(monkeypatch):
     from shared.config import settings
+
     monkeypatch.setattr(settings, "dry_run", False, raising=False)
     monkeypatch.setattr(settings, "llm_provider", None, raising=False)
     monkeypatch.setattr(settings, "deploy_env", "local", raising=False)

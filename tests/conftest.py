@@ -12,6 +12,7 @@ def _force_dry_run(monkeypatch):
     """
     monkeypatch.setenv("DRY_RUN", "true")
     from shared.config import settings
+
     monkeypatch.setattr(settings, "dry_run", True, raising=False)
     monkeypatch.setattr(settings, "deploy_env", "local", raising=False)
     # Keep the suite hermetic: don't write to the on-device log store by default.

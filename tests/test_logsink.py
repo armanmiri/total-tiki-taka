@@ -8,6 +8,7 @@ from shared import logsink
 @pytest.fixture
 def sink(tmp_path, monkeypatch):
     from shared.config import settings
+
     monkeypatch.setattr(settings, "log_sink_enabled", True, raising=False)
     monkeypatch.setattr(settings, "log_dir", tmp_path, raising=False)
     return tmp_path
@@ -45,6 +46,7 @@ def test_stats_counts_by_type(sink):
 
 def test_emit_disabled_is_noop(tmp_path, monkeypatch):
     from shared.config import settings
+
     monkeypatch.setattr(settings, "log_sink_enabled", False, raising=False)
     monkeypatch.setattr(settings, "log_dir", tmp_path, raising=False)
     logsink.emit("trace", "ignored")

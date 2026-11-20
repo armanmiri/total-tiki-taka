@@ -58,6 +58,11 @@ def _load_or_synthesize() -> tuple[np.ndarray, np.ndarray]:
 
 
 def train() -> dict:
+    """Fit and calibrate the match model, then save its artifact.
+
+    Returns:
+        Training metrics, dataset source, and saved model path.
+    """
     from sklearn.calibration import CalibratedClassifierCV
     from sklearn.metrics import brier_score_loss, log_loss
     from xgboost import XGBClassifier
@@ -68,8 +73,13 @@ def train() -> dict:
     X_tr, X_te, y_tr, y_te = X[:cut], X[cut:], y[:cut], y[cut:]
 
     base = XGBClassifier(
-        objective="multi:softprob", num_class=3, n_estimators=300,
-        max_depth=4, learning_rate=0.05, subsample=0.8, colsample_bytree=0.8,
+        objective="multi:softprob",
+        num_class=3,
+        n_estimators=300,
+        max_depth=4,
+        learning_rate=0.05,
+        subsample=0.8,
+        colsample_bytree=0.8,
         eval_metric="mlogloss",
     )
     model = CalibratedClassifierCV(base, method="isotonic", cv=3)
@@ -78,19 +88,24 @@ def train() -> dict:
     proba = model.predict_proba(X_te)
     ll = log_loss(y_te, proba, labels=[0, 1, 2])
     # one-vs-rest Brier averaged over classes
-    brier = float(np.mean([
-        brier_score_loss((y_te == c).astype(int), proba[:, c]) for c in range(3)
-    ]))
+    brier = float(
+        np.mean([brier_score_loss((y_te == c).astype(int), proba[:, c]) for c in range(3)])
+    )
 
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(MODEL_PATH, "wb") as fh:
         pickle.dump(model, fh)
 
     src = _data_source()
-    metrics = {"log_loss": round(ll, 4), "brier": round(brier, 4),
-               "n_train": int(cut), "n_test": int(len(X) - cut),
-               "data_source": str(src) if src else "synthetic",
-               "synthetic": src is None, "model_path": str(MODEL_PATH)}
+    metrics = {
+        "log_loss": round(ll, 4),
+        "brier": round(brier, 4),
+        "n_train": int(cut),
+        "n_test": int(len(X) - cut),
+        "data_source": str(src) if src else "synthetic",
+        "synthetic": src is None,
+        "model_path": str(MODEL_PATH),
+    }
     print("Training complete:", metrics)
     return metrics
 

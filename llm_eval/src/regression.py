@@ -17,8 +17,11 @@ def check(current: dict[str, dict], tolerance: float = 0.05) -> dict:
     """Return a verdict dict. ``passed`` is False if any model's factual
     accuracy dropped by more than ``tolerance`` (absolute) vs baseline."""
     if not BASELINE.exists():
-        return {"passed": True, "reason": "no baseline yet — recording current as baseline",
-                "regressions": []}
+        return {
+            "passed": True,
+            "reason": "no baseline yet — recording current as baseline",
+            "regressions": [],
+        }
 
     baseline = json.loads(BASELINE.read_text())
     regressions = []
@@ -31,14 +34,27 @@ def check(current: dict[str, dict], tolerance: float = 0.05) -> dict:
         if cur_acc is None or base_acc is None:
             continue
         if base_acc - cur_acc > tolerance:
-            regressions.append({"model": model, "baseline": base_acc,
-                                "current": cur_acc, "drop": round(base_acc - cur_acc, 4)})
+            regressions.append(
+                {
+                    "model": model,
+                    "baseline": base_acc,
+                    "current": cur_acc,
+                    "drop": round(base_acc - cur_acc, 4),
+                }
+            )
 
-    return {"passed": not regressions, "regressions": regressions,
-            "tolerance": tolerance}
+    return {"passed": not regressions, "regressions": regressions, "tolerance": tolerance}
 
 
 def save_baseline(current: dict[str, dict]) -> str:
+    """Persist the current evaluation summary as the regression baseline.
+
+    Args:
+        current: Evaluation summaries keyed by model identifier.
+
+    Returns:
+        The path to the saved baseline file.
+    """
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     BASELINE.write_text(json.dumps(current, indent=2))
     return str(BASELINE)

@@ -78,20 +78,22 @@ body(
 )
 
 h("What's New in This Revision", H2)
-bullets([
-    "Self-hosted Langfuse (local Docker + AWS Fargate) — every LLM call across all "
-    "three projects is traced; judge scores attach to the same traces.",
-    "A swappable LLM client: Ollama locally, Amazon Bedrock on AWS, and a "
-    "deterministic offline Mock client for --dry-run and CI. One interface, "
-    "switched by a single DEPLOY_ENV setting.",
-    "An offline 'dry-run' mode: the entire system runs with mock data and a mock "
-    "LLM — no API keys, no Ollama, no network — which is also the CI path.",
-    "Dual deployment: docker-compose for local (Langfuse + datastores + the "
-    "predictor API) and Terraform ECS Fargate for AWS (ALB + Bedrock + optional "
-    "self-hosted Langfuse).",
-    "A full offline test suite, a Makefile, and GitHub Actions CI (lint + tests + "
-    "terraform validate).",
-])
+bullets(
+    [
+        "Self-hosted Langfuse (local Docker + AWS Fargate) — every LLM call across all "
+        "three projects is traced; judge scores attach to the same traces.",
+        "A swappable LLM client: Ollama locally, Amazon Bedrock on AWS, and a "
+        "deterministic offline Mock client for --dry-run and CI. One interface, "
+        "switched by a single DEPLOY_ENV setting.",
+        "An offline 'dry-run' mode: the entire system runs with mock data and a mock "
+        "LLM — no API keys, no Ollama, no network — which is also the CI path.",
+        "Dual deployment: docker-compose for local (Langfuse + datastores + the "
+        "predictor API) and Terraform ECS Fargate for AWS (ALB + Bedrock + optional "
+        "self-hosted Langfuse).",
+        "A full offline test suite, a Makefile, and GitHub Actions CI (lint + tests + "
+        "terraform validate).",
+    ]
+)
 
 h("Deep Eval & Observability — Self-Hosted Langfuse", H2)
 body(
@@ -106,12 +108,17 @@ body("Where Langfuse plugs in", bold=True)
 table(
     ["Project", "What is traced", "Scores attached"],
     [
-        ["football-mcp", "Every tool call (tagged by tool name + args)",
-         "tool latency, dry-run flag"],
-        ["match-predictor", "The pre-match briefing generation",
-         "prediction confidence (max class prob)"],
-        ["llm-football-eval", "Each (model, question) pair as its own trace",
-         "5 judge dimensions"],
+        [
+            "football-mcp",
+            "Every tool call (tagged by tool name + args)",
+            "tool latency, dry-run flag",
+        ],
+        [
+            "match-predictor",
+            "The pre-match briefing generation",
+            "prediction confidence (max class prob)",
+        ],
+        ["llm-football-eval", "Each (model, question) pair as its own trace", "5 judge dimensions"],
     ],
 )
 body(
@@ -132,7 +139,11 @@ body(
 table(
     ["Concern", "Local (DEPLOY_ENV=local)", "AWS (DEPLOY_ENV=aws)"],
     [
-        ["LLM inference", "Ollama (Llama 3.1 8B, Qwen 14B, Mistral 7B)", "Amazon Bedrock (Claude Haiku)"],
+        [
+            "LLM inference",
+            "Ollama (Llama 3.1 8B, Qwen 14B, Mistral 7B)",
+            "Amazon Bedrock (Claude Haiku)",
+        ],
         ["Orchestration", "docker-compose", "ECS Fargate behind an ALB"],
         ["Langfuse", "Docker (PG/ClickHouse/Redis/MinIO)", "Fargate + RDS (+ managed CH/Redis/S3)"],
         ["Data sources", "free-tier APIs or mock fallback", "same (keys via env/secrets)"],
@@ -154,7 +165,10 @@ table(
         ["shared/", "config, swappable LLM client, Langfuse client, TTL cache, data layer"],
         ["football_mcp/", "Project 1 — MCP server (11 tools) + pure tool functions"],
         ["match_predictor/", "Project 2 — features, train, predict, briefing, FastAPI"],
-        ["llm_eval/", "Project 3 — runner, judge, metrics, report, regression, pipeline + eval sets"],
+        [
+            "llm_eval/",
+            "Project 3 — runner, judge, metrics, report, regression, pipeline + eval sets",
+        ],
         ["infra/local/", "docker-compose: Langfuse + datastores + predictor API"],
         ["infra/aws/", "Terraform ECS Fargate stack (+ optional self-hosted Langfuse)"],
         ["tests/", "offline test suite (one test per MCP tool, predictor, eval)"],
@@ -163,14 +177,16 @@ table(
 )
 
 h("Run Commands — Quick Reference", H2)
-bullets([
-    "make test            — offline test suite (DRY_RUN, no keys)",
-    "make predict         — a full mock match prediction",
-    "make eval-dry        — eval pipeline vs mock model -> results/leaderboard.md",
-    "python -m football_mcp.server --list   — list the 11 MCP tools",
-    "make stack-up        — local Langfuse + predictor API (docker-compose)",
-    "make tf-init / tf-plan — review the AWS Terraform stack (no apply)",
-])
+bullets(
+    [
+        "make test            — offline test suite (DRY_RUN, no keys)",
+        "make predict         — a full mock match prediction",
+        "make eval-dry        — eval pipeline vs mock model -> results/leaderboard.md",
+        "python -m football_mcp.server --list   — list the 11 MCP tools",
+        "make stack-up        — local Langfuse + predictor API (docker-compose)",
+        "make tf-init / tf-plan — review the AWS Terraform stack (no apply)",
+    ]
+)
 
 body(
     "See docs/SETUP.md for installation and keys, docs/NEXT_STEPS.md for the "

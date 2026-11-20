@@ -20,9 +20,25 @@ from shared.observability import flush, trace
 log = logging.getLogger("football_ai.eval.pipeline")
 
 
-def evaluate_models(models: list[str], eval_names: list[str] | None = None,
-                    judge_model: str | None = None, mock: bool | None = None,
-                    run_date: str = "TBD") -> dict:
+def evaluate_models(
+    models: list[str],
+    eval_names: list[str] | None = None,
+    judge_model: str | None = None,
+    mock: bool | None = None,
+    run_date: str = "TBD",
+) -> dict:
+    """Run evaluations, judge outputs, write reports, and check regression.
+
+    Args:
+        models: Model identifiers to evaluate.
+        eval_names: Evaluation set names, or ``None`` for all configured sets.
+        judge_model: Optional model identifier for scoring.
+        mock: Force deterministic offline responses when true.
+        run_date: Date label included in generated reports.
+
+    Returns:
+        Summaries, report paths, and the regression verdict.
+    """
     eval_names = eval_names or runner.EVAL_SETS
     summaries: dict[str, dict] = {}
 
@@ -32,8 +48,11 @@ def evaluate_models(models: list[str], eval_names: list[str] | None = None,
 
         judged = []
         for rec in records:
-            with trace("eval.judge", tags=["llm-eval", "judge", model],
-                       metadata={"qid": rec.get("id"), "model": model}) as t:
+            with trace(
+                "eval.judge",
+                tags=["llm-eval", "judge", model],
+                metadata={"qid": rec.get("id"), "model": model},
+            ) as t:
                 judged.append(judge_one(rec, judge_model=judge_model, mock=mock, trace=t))
 
         summaries[model] = report.summarize_model(records, judged)
@@ -48,6 +67,7 @@ def evaluate_models(models: list[str], eval_names: list[str] | None = None,
 
 
 def main() -> None:
+    """Parse CLI options and run the full evaluation pipeline."""
     parser = argparse.ArgumentParser(description="Run the full eval pipeline")
     parser.add_argument("--models", required=True, help="Comma-separated model ids.")
     parser.add_argument("--evals", default="all")
@@ -59,8 +79,9 @@ def main() -> None:
 
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     names = runner.EVAL_SETS if args.evals == "all" else args.evals.split(",")
-    out = evaluate_models(models, names, judge_model=args.judge,
-                          mock=args.dry_run or None, run_date=args.date)
+    out = evaluate_models(
+        models, names, judge_model=args.judge, mock=args.dry_run or None, run_date=args.date
+    )
     print(report.build_leaderboard(out["summaries"], run_date=args.date))
     print("\nRegression:", out["regression"])
 
