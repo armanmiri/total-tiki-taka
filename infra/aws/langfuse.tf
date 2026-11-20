@@ -43,19 +43,19 @@ resource "aws_security_group" "langfuse_db" {
 }
 
 resource "aws_db_instance" "langfuse" {
-  count                  = local.langfuse_enabled
-  identifier             = "${var.project}-langfuse"
-  engine                 = "postgres"
-  engine_version         = "16"
-  instance_class         = "db.t4g.micro"
-  allocated_storage      = 20
-  db_name                = "langfuse"
-  username               = "langfuse"
+  count                       = local.langfuse_enabled
+  identifier                  = "${var.project}-langfuse"
+  engine                      = "postgres"
+  engine_version              = "16"
+  instance_class              = "db.t4g.micro"
+  allocated_storage           = 20
+  db_name                     = "langfuse"
+  username                    = "langfuse"
   manage_master_user_password = true # stored in Secrets Manager by RDS
-  db_subnet_group_name   = aws_db_subnet_group.langfuse[0].name
-  vpc_security_group_ids = [aws_security_group.langfuse_db[0].id]
-  skip_final_snapshot    = true
-  deletion_protection    = false # flip to true for real prod
+  db_subnet_group_name        = aws_db_subnet_group.langfuse[0].name
+  vpc_security_group_ids      = [aws_security_group.langfuse_db[0].id]
+  skip_final_snapshot         = true
+  deletion_protection         = false # flip to true for real prod
 }
 
 # --- Langfuse web service ---

@@ -86,9 +86,9 @@ resource "aws_ecs_task_definition" "predictor" {
 
   container_definitions = jsonencode([
     {
-      name      = "predictor"
-      image     = var.predictor_image
-      essential = true
+      name         = "predictor"
+      image        = var.predictor_image
+      essential    = true
       portMappings = [{ containerPort = 8000, protocol = "tcp" }]
       environment = [
         { name = "DEPLOY_ENV", value = "aws" },
