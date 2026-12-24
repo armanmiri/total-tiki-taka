@@ -10,6 +10,13 @@ Runs **100% locally and free** on Apple Silicon (Ollama), and ships a
 **ready-to-deploy AWS stack** (ECS Fargate + Bedrock). Switch between them with a
 single env var.
 
+**What this project demonstrates**
+
+- End-to-end applied ML: calibrated XGBoost prediction, time-based validation, inference, and API delivery.
+- Agent engineering: MCP tool use, LLM orchestration, retrieval-ready integrations, and a swappable model interface.
+- Evaluation and reliability: LLM-as-a-judge scoring, regression gates, trace capture, observability, and red-team testing.
+- Production-minded engineering: Docker, Terraform, AWS deployment design, CI, security checks, and an offline test path.
+
 [![CI](https://github.com/armanmiri/total-tiki-taka/actions/workflows/ci.yml/badge.svg)](https://github.com/armanmiri/total-tiki-taka/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/armanmiri/total-tiki-taka/actions/workflows/codeql.yml/badge.svg)](https://github.com/armanmiri/total-tiki-taka/actions/workflows/codeql.yml)
 [![Nightly eval + red-team](https://github.com/armanmiri/total-tiki-taka/actions/workflows/nightly.yml/badge.svg)](https://github.com/armanmiri/total-tiki-taka/actions/workflows/nightly.yml)
